@@ -143,7 +143,7 @@ function handleRunAnalysis(tAccount: TAccountState): void {
     const entities = extractEntities(debit, credit);
     const entityNodes = buildEntityNodes(debit, credit);
     const entityEdges = buildEntityEdges(debit, credit);
-    const entityMatches = findFuzzyEntityMatches(entities);
+    const entityMatches = findFuzzyEntityMatches(entities, debit, credit);
 
     // Risk Scoring
     const relationalRisk = relationalRiskContribution(entityNodes, entityEdges);

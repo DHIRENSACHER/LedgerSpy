@@ -258,7 +258,6 @@ const DataIngestionZone: React.FC = () => {
     setPipelineProgress,
     setError,
     setReconciliationOverride,
-    reset,
   } = useLedgerStore();
 
   const [isDragging, setIsDragging] = useState(false);
@@ -423,28 +422,7 @@ const DataIngestionZone: React.FC = () => {
   const isReady = appPhase === 'READY';
 
   if (isReady) {
-    return (
-      <div
-        className="flex items-center gap-3 px-4 py-2 rounded-xl"
-        style={{
-          boxShadow: 'inset 2px 2px 4px var(--shadow-dark), inset -2px -2px 4px var(--shadow-light)',
-          background: 'var(--bg-base)',
-        }}
-      >
-        <div className="w-2 h-2 rounded-full" style={{ background: 'var(--color-green)' }} aria-hidden="true" />
-        <span className="text-sm font-medium" style={{ color: '#475569' }}>
-          Ledger loaded
-        </span>
-        <button
-          className="btn-neu text-xs px-3 py-1 ml-auto"
-          onClick={() => { terminateWorker(); reset(); }}
-          aria-label="Load new ledger"
-          style={{ fontSize: '0.75rem', padding: '4px 12px' }}
-        >
-          New Ledger
-        </button>
-      </div>
-    );
+    return null;
   }
 
   return (

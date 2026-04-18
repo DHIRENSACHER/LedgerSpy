@@ -13,6 +13,7 @@ import NexusRelationalMap from './NexusRelationalMap';
 import FuzzyEntityMatrix from './FuzzyEntityMatrix';
 import OutlierScatterPlot from './OutlierScatterPlot';
 import BilateralAuditTrail from './BilateralAuditTrail';
+import AdvancedAnalyticsDashboard from './AdvancedAnalyticsDashboard';
 
 interface NavTab {
   id: ActivePanel;
@@ -92,6 +93,17 @@ const NAV_TABS: NavTab[] = [
         <circle cx="12" cy="12" r="10" />
         <circle cx="12" cy="10" r="3" />
         <path d="M7 20.662V19a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v1.662" />
+      </svg>
+    ),
+  },
+  {
+    id: 'ADVANCED_ANALYTICS',
+    label: 'Advanced Analytics',
+    shortLabel: 'ML Insights',
+    icon: (
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+        <path d="M9.5 2A2.5 2.5 0 0 1 12 4.5v15a2.5 2.5 0 0 1-4.96-.44l-2.3-9.14A2.5 2.5 0 0 1 7.16 7h2.34"/>
+        <path d="M14.5 2A2.5 2.5 0 0 0 12 4.5v15a2.5 2.5 0 0 0 4.96-.44l2.3-9.14A2.5 2.5 0 0 0 16.84 7h-2.34"/>
       </svg>
     ),
   },
@@ -187,6 +199,7 @@ const MainWorkspace: React.FC = () => {
         {activePanel === 'NEXUS_MAP' && <NexusRelationalMap />}
         {activePanel === 'FUZZY_MATRIX' && <FuzzyEntityMatrix />}
         {activePanel === 'OUTLIER_SCATTER' && <OutlierScatterPlot />}
+        {activePanel === 'ADVANCED_ANALYTICS' && <AdvancedAnalyticsDashboard />}
 
         {/* Bilateral Audit Trail — always visible below main panel */}
         {appPhase === 'READY' && (

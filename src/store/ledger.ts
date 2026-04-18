@@ -13,6 +13,13 @@ import type {
   AppPhase,
   ActivePanel,
   Alert,
+  AdvancedAnalyticsState,
+  ServerStatus,
+  BenchmarkStats,
+  MonteCarloResult,
+  AnomalyRecord,
+  AnomalySummary,
+  AuditMemoResult,
 } from '@/types';
 
 interface LedgerStore {
@@ -34,6 +41,9 @@ interface LedgerStore {
   errorMessage: string | null;
   errorStage: string | null;
 
+  // ── Advanced Analytics (PRD v3.0) ────────────────────────────
+  advancedAnalytics: AdvancedAnalyticsState;
+
   // ── Actions ──────────────────────────────────────────────────
   setColumnMapping: (mapping: ColumnMapping) => void;
   setAppPhase: (phase: AppPhase) => void;
@@ -48,7 +58,34 @@ interface LedgerStore {
   setReconciliationOverride: (override: boolean) => void;
   dismissAlert: (alertId: string) => void;
   reset: () => void;
+
+  // Advanced analytics actions
+  setAdvancedStatus: (status: ServerStatus | null) => void;
+  setAdvancedAnalysisLoading: (loading: boolean) => void;
+  setAdvancedAnalysisResult: (
+    benchmark: BenchmarkStats,
+    monteCarlo: MonteCarloResult,
+    records: AnomalyRecord[],
+    summary: AnomalySummary,
+  ) => void;
+  setAdvancedAnalysisError: (error: string) => void;
+  setAdvancedMemoLoading: (loading: boolean) => void;
+  setAdvancedMemo: (memo: AuditMemoResult) => void;
+  resetAdvancedAnalytics: () => void;
 }
+
+const initialAdvancedState: AdvancedAnalyticsState = {
+  status: null,
+  benchmarkStats: null,
+  monteCarlo: null,
+  anomalyRecords: [],
+  anomalySummary: null,
+  auditMemo: null,
+  isLoadingAnalysis: false,
+  isGeneratingMemo: false,
+  analysisError: null,
+  hasRun: false,
+};
 
 const initialState = {
   tAccount: null,
@@ -63,6 +100,7 @@ const initialState = {
   reconciliationOverride: false,
   errorMessage: null,
   errorStage: null,
+  advancedAnalytics: initialAdvancedState,
 };
 
 export const useLedgerStore = create<LedgerStore>((set) => ({
@@ -117,4 +155,57 @@ export const useLedgerStore = create<LedgerStore>((set) => ({
     }),
 
   reset: () => set(initialState),
+
+  // ── Advanced analytics ──────────────────────────────────────
+  setAdvancedStatus: (status) =>
+    set((s) => ({ advancedAnalytics: { ...s.advancedAnalytics, status } })),
+
+  setAdvancedAnalysisLoading: (loading) =>
+    set((s) => ({
+      advancedAnalytics: {
+        ...s.advancedAnalytics,
+        isLoadingAnalysis: loading,
+        analysisError: loading ? null : s.advancedAnalytics.analysisError,
+      },
+    })),
+
+  setAdvancedAnalysisResult: (benchmark, monteCarlo, records, summary) =>
+    set((s) => ({
+      advancedAnalytics: {
+        ...s.advancedAnalytics,
+        benchmarkStats: benchmark,
+        monteCarlo,
+        anomalyRecords: records,
+        anomalySummary: summary,
+        isLoadingAnalysis: false,
+        analysisError: null,
+        hasRun: true,
+      },
+    })),
+
+  setAdvancedAnalysisError: (error) =>
+    set((s) => ({
+      advancedAnalytics: {
+        ...s.advancedAnalytics,
+        isLoadingAnalysis: false,
+        analysisError: error,
+      },
+    })),
+
+  setAdvancedMemoLoading: (loading) =>
+    set((s) => ({
+      advancedAnalytics: { ...s.advancedAnalytics, isGeneratingMemo: loading },
+    })),
+
+  setAdvancedMemo: (memo) =>
+    set((s) => ({
+      advancedAnalytics: {
+        ...s.advancedAnalytics,
+        auditMemo: memo,
+        isGeneratingMemo: false,
+      },
+    })),
+
+  resetAdvancedAnalytics: () =>
+    set((s) => ({ advancedAnalytics: { ...initialAdvancedState, status: s.advancedAnalytics.status } })),
 }));

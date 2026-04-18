@@ -5,8 +5,12 @@
 
 import React from 'react';
 import TraceSearchBar from './TraceSearchBar';
+import { useLedgerStore } from '@/store/ledger';
 
 const StickyHeader: React.FC = () => {
+  const { appPhase, reset } = useLedgerStore();
+  const isReady = appPhase === 'READY';
+
   return (
     <header
       className="flex items-center justify-between px-6 py-3 z-50"
@@ -51,6 +55,15 @@ const StickyHeader: React.FC = () => {
 
       {/* FAIS Badge */}
       <div className="flex items-center gap-3">
+        {isReady && (
+          <button
+            className="btn-neu"
+            onClick={reset}
+            aria-label="Load new ledger"
+          >
+            New Ledger
+          </button>
+        )}
         <div
           className="px-3 py-1 rounded-md text-xs font-semibold"
           style={{

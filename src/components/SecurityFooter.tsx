@@ -10,6 +10,11 @@ interface ResourceStats {
   cpuPct: number | null;
 }
 
+const ALLOWED_LOCAL_ENDPOINTS = new Set([
+  'http://localhost:8000',
+  'http://127.0.0.1:8000',
+]);
+
 const SecurityFooter: React.FC = () => {
   const [isAirGapped, setIsAirGapped] = useState(true);
   const [resources, setResources] = useState<ResourceStats>({
@@ -23,12 +28,24 @@ const SecurityFooter: React.FC = () => {
     const originalFetch = window.fetch;
     const originalXHROpen = XMLHttpRequest.prototype.open;
 
+    const isAllowedRequest = (input: string | URL): boolean => {
+      try {
+        const url = typeof input === 'string' ? new URL(input, window.location.origin) : new URL(input.toString(), window.location.origin);
+        return ALLOWED_LOCAL_ENDPOINTS.has(url.origin);
+      } catch {
+        return false;
+      }
+    };
+
     const handleNetworkViolation = () => {
       setIsAirGapped(false);
       console.error('[LedgerSpy] SECURITY VIOLATION: Network request detected in air-gapped session');
     };
 
     window.fetch = (...args) => {
+      if (args[0] && isAllowedRequest(args[0] as string | URL)) {
+        return originalFetch.apply(window, args);
+      }
       handleNetworkViolation();
       return originalFetch.apply(window, args);
     };
@@ -40,6 +57,9 @@ const SecurityFooter: React.FC = () => {
       username?: string | null,
       password?: string | null
     ) {
+      if (isAllowedRequest(url)) {
+        return originalXHROpen.call(this, method, url, async, username, password);
+      }
       handleNetworkViolation();
       return originalXHROpen.call(this, method, url, async, username, password);
     };
@@ -158,7 +178,7 @@ const SecurityFooter: React.FC = () => {
           className="flex items-center gap-1 text-xs"
           style={{ color: '#94a3b8', fontFamily: 'Courier New, monospace' }}
           aria-label="Content Security Policy active"
-          title="Content-Security-Policy: connect-src 'none'"
+          title="Content-Security-Policy: connect-src 'self' http://localhost:8000 http://127.0.0.1:8000"
         >
           <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#22c55e" strokeWidth="2" aria-hidden="true">
             <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />

@@ -153,6 +153,16 @@ export interface EntityMatch {
   entity2: string;
   similarityScore: number;  // 0–1 Jaro-Winkler
   matchType: 'EXACT' | 'NEAR_DUPLICATE' | 'PHONETIC';
+  sharedAmountPatterns: number;
+  sharedDatePatterns: number;
+  sharedReferencePatterns: number;
+  sharedAmountExamples: number[];
+  transactionCount1: number;
+  transactionCount2: number;
+  totalVolume1: number;
+  totalVolume2: number;
+  riskScore: number;         // 0–100 pair-level reconciliation risk
+  patternScore: number;      // 0–100 shared payment-pattern strength
 }
 
 // ── Risk Scoring ──────────────────────────────────────────────
@@ -238,6 +248,95 @@ export type ActivePanel =
   | 'FABRICATION'
   | 'NEXUS_MAP'
   | 'FUZZY_MATRIX'
-  | 'OUTLIER_SCATTER';
+  | 'OUTLIER_SCATTER'
+  | 'ADVANCED_ANALYTICS';
 
 export type AppPhase = 'IDLE' | 'MAPPING' | 'PROCESSING' | 'READY' | 'ERROR';
+
+// ── Advanced Analytics (PRD v3.0) ─────────────────────────────
+
+export interface BenchmarkStats {
+  client_narration_pct: number;
+  bench_narration_pct: number;
+  narration_delta: number;
+  narration_status: 'normal' | 'anomalous';
+  client_amount_std: number;
+  bench_amount_std: number;
+  amount_std_delta: number;
+  amount_std_status: 'normal' | 'anomalous';
+  client_amount_mean: number;
+  bench_amount_mean: number;
+  amount_mean_delta: number;
+  amount_mean_status: 'normal' | 'anomalous';
+  success: boolean;
+  error: string | null;
+}
+
+export interface MonteCarloResult {
+  survival_rate: number;
+  starting_balance: number;
+  mu_client: number;
+  sigma_pool: number;
+  p5: number[];
+  p50: number[];
+  p95: number[];
+  months: string[];
+  datasets_used: number;
+  warning: string | null;
+  success: boolean;
+  error: string | null;
+}
+
+export interface ShapBreakdown {
+  amount: number;
+  Hour: number;
+  DayOfWeek: number;
+  Narration_Length: number;
+}
+
+export interface AnomalyRecord {
+  txnId?: string;
+  amount: number;
+  transactionTimestamp?: string;
+  narration?: string;
+  anomaly_score: number;
+  shap_explanation: string;
+  shap_breakdown: ShapBreakdown;
+  [key: string]: unknown;
+}
+
+export interface AnomalySummary {
+  total_flagged: number;
+  top_global_risk_factor: string;
+  shap_available: boolean;
+  success: boolean;
+  error: string | null;
+}
+
+export interface AuditMemoResult {
+  success: boolean;
+  memo: string | null;
+  error: string | null;
+}
+
+export interface ServerStatus {
+  server: boolean;
+  ollama: boolean;
+  phi3_available: boolean;
+  datasets_found: number;
+  benchmark_count: number;
+  dataset_warning: string | null;
+}
+
+export interface AdvancedAnalyticsState {
+  status: ServerStatus | null;
+  benchmarkStats: BenchmarkStats | null;
+  monteCarlo: MonteCarloResult | null;
+  anomalyRecords: AnomalyRecord[];
+  anomalySummary: AnomalySummary | null;
+  auditMemo: AuditMemoResult | null;
+  isLoadingAnalysis: boolean;
+  isGeneratingMemo: boolean;
+  analysisError: string | null;
+  hasRun: boolean;
+}

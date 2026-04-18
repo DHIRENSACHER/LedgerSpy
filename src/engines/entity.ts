@@ -72,6 +72,243 @@ function normalizeEntityName(name: string): string {
     .trim();
 }
 
+function compactEntityName(name: string): string {
+  return name.replace(/\s+/g, '');
+}
+
+function consonantSkeleton(name: string): string {
+  return compactEntityName(name).replace(/[aeiou]/g, '');
+}
+
+function tokenPrefixes(name: string): string[] {
+  const seen = new Set<string>();
+  const prefixes: string[] = [];
+
+  for (const token of name.split(' ')) {
+    if (token.length < 3) continue;
+    const prefix = token.slice(0, 4);
+    if (!seen.has(prefix)) {
+      seen.add(prefix);
+      prefixes.push(prefix);
+    }
+  }
+
+  return prefixes;
+}
+
+function areComparableLengths(a: string, b: string): boolean {
+  const maxLen = Math.max(a.length, b.length);
+  const minLen = Math.min(a.length, b.length);
+  if (maxLen === 0) return false;
+  return (maxLen - minLen) / maxLen <= 0.45;
+}
+
+function sharedLeadingDigitToken(a: string, b: string): boolean {
+  const aDigits: string[] = a.match(/\d+/g) ?? [];
+  const bDigits: string[] = b.match(/\d+/g) ?? [];
+  if (aDigits.length === 0 || bDigits.length === 0) return true;
+  return aDigits.some((token) => bDigits.includes(token));
+}
+
+interface EntityCandidateProfile {
+  original: string;
+  normalized: string;
+  compact: string;
+  skeleton: string;
+  lengthBand: number;
+  tokenPrefixes: string[];
+}
+
+interface EntityActivityProfile {
+  amounts: Set<string>;
+  dates: Set<string>;
+  references: Set<string>;
+  transactionCount: number;
+  totalVolume: number;
+}
+
+function buildEntityCandidateProfiles(entities: string[]): EntityCandidateProfile[] {
+  return entities.map((original) => {
+    const normalized = normalizeEntityName(original);
+    const compact = compactEntityName(normalized);
+
+    return {
+      original,
+      normalized,
+      compact,
+      skeleton: consonantSkeleton(normalized),
+      lengthBand: Math.floor(compact.length / 3),
+      tokenPrefixes: tokenPrefixes(normalized),
+    };
+  });
+}
+
+function addToBucket(
+  bucketMap: Map<string, number[]>,
+  key: string,
+  index: number
+): void {
+  const existing = bucketMap.get(key);
+  if (existing) {
+    existing.push(index);
+    return;
+  }
+  bucketMap.set(key, [index]);
+}
+
+function buildCandidateBuckets(
+  profiles: EntityCandidateProfile[]
+): Map<string, number[]> {
+  const buckets = new Map<string, number[]>();
+
+  profiles.forEach((profile, index) => {
+    if (!profile.compact) return;
+
+    addToBucket(
+      buckets,
+      `prefix:${profile.compact.slice(0, 4)}:${profile.lengthBand}`,
+      index
+    );
+
+    addToBucket(
+      buckets,
+      `skeleton:${profile.skeleton.slice(0, 6)}:${profile.lengthBand}`,
+      index
+    );
+
+    for (const prefix of profile.tokenPrefixes) {
+      addToBucket(buckets, `token:${prefix}:${profile.lengthBand}`, index);
+    }
+  });
+
+  return buckets;
+}
+
+function gatherCandidateIndices(
+  profile: EntityCandidateProfile,
+  buckets: Map<string, number[]>
+): Set<number> {
+  const candidates = new Set<number>();
+
+  const keys = [
+    `prefix:${profile.compact.slice(0, 4)}:${profile.lengthBand}`,
+    `skeleton:${profile.skeleton.slice(0, 6)}:${profile.lengthBand}`,
+    ...profile.tokenPrefixes.map((prefix) => `token:${prefix}:${profile.lengthBand}`),
+  ];
+
+  for (const key of keys) {
+    const bucket = buckets.get(key);
+    if (!bucket) continue;
+    for (const idx of bucket) candidates.add(idx);
+  }
+
+  return candidates;
+}
+
+function buildEntityActivityProfiles(
+  debit: LedgerEntry[],
+  credit: LedgerEntry[]
+): Map<string, EntityActivityProfile> {
+  const activity = new Map<string, EntityActivityProfile>();
+
+  const process = (entries: LedgerEntry[]): void => {
+    for (const entry of entries) {
+      const key = entry.particulars.trim();
+      if (!key) continue;
+
+      const existing = activity.get(key) ?? {
+        amounts: new Set<string>(),
+        dates: new Set<string>(),
+        references: new Set<string>(),
+        transactionCount: 0,
+        totalVolume: 0,
+      };
+
+      existing.amounts.add(entry.amount.toFixed(2));
+      existing.dates.add(entry.date);
+      if (entry.jf.trim()) existing.references.add(entry.jf.trim());
+      existing.transactionCount++;
+      existing.totalVolume += Math.abs(entry.amount);
+      activity.set(key, existing);
+    }
+  };
+
+  process(debit);
+  process(credit);
+  return activity;
+}
+
+function countSharedValues(left: Set<string>, right: Set<string>): number {
+  if (left.size === 0 || right.size === 0) return 0;
+  const [smaller, larger] = left.size <= right.size ? [left, right] : [right, left];
+  let shared = 0;
+  for (const value of smaller) {
+    if (larger.has(value)) shared++;
+  }
+  return shared;
+}
+
+function collectSharedAmountExamples(left: Set<string>, right: Set<string>): number[] {
+  if (left.size === 0 || right.size === 0) return [];
+  const [smaller, larger] = left.size <= right.size ? [left, right] : [right, left];
+  const examples: number[] = [];
+
+  for (const value of smaller) {
+    if (!larger.has(value)) continue;
+    examples.push(Number(value));
+    if (examples.length >= 3) break;
+  }
+
+  return examples.sort((a, b) => b - a);
+}
+
+function computePatternScore(
+  sharedAmounts: number,
+  sharedDates: number,
+  sharedReferences: number,
+  left: EntityActivityProfile,
+  right: EntityActivityProfile
+): number {
+  const amountBase = Math.max(1, Math.min(left.amounts.size, right.amounts.size));
+  const dateBase = Math.max(1, Math.min(left.dates.size, right.dates.size));
+  const refBase = Math.max(1, Math.min(left.references.size, right.references.size));
+
+  const amountOverlap = sharedAmounts / amountBase;
+  const dateOverlap = sharedDates / dateBase;
+  const refOverlap = sharedReferences / refBase;
+
+  return Math.round(
+    Math.min(
+      100,
+      amountOverlap * 45 +
+      dateOverlap * 30 +
+      refOverlap * 25
+    )
+  );
+}
+
+function computeEntityPairRiskScore(
+  similarityScore: number,
+  patternScore: number,
+  left: EntityActivityProfile,
+  right: EntityActivityProfile
+): number {
+  const combinedTransactions = left.transactionCount + right.transactionCount;
+  const volumeSkewBase = Math.max(left.totalVolume, right.totalVolume, 1);
+  const volumeAlignment = 1 - Math.abs(left.totalVolume - right.totalVolume) / volumeSkewBase;
+  const activitySignal = Math.min(1, combinedTransactions / 20);
+
+  return Math.round(
+    Math.min(
+      100,
+      similarityScore * 55 +
+      (patternScore / 100) * 30 +
+      volumeAlignment * 10 +
+      activitySignal * 5
+    )
+  );
+}
+
 // ── Entity Extraction ─────────────────────────────────────────
 
 /**
@@ -193,27 +430,73 @@ export function buildEntityEdges(
 
 const MATCH_THRESHOLD_NEAR = 0.80;
 const MATCH_THRESHOLD_EXACT = 0.98;
-const MAX_ENTITY_PAIRS = 500;  // Performance guard for large datasets
 
-export function findFuzzyEntityMatches(entities: string[]): EntityMatch[] {
+export function findFuzzyEntityMatches(
+  entities: string[],
+  debit: LedgerEntry[],
+  credit: LedgerEntry[]
+): EntityMatch[] {
   const matches: EntityMatch[] = [];
-  const normalized = entities.map(normalizeEntityName);
+  const profiles = buildEntityCandidateProfiles(entities);
+  const buckets = buildCandidateBuckets(profiles);
+  const seenPairs = new Set<string>();
+  const activityProfiles = buildEntityActivityProfiles(debit, credit);
 
-  // Limit comparisons for performance
-  const limit = Math.min(entities.length, MAX_ENTITY_PAIRS);
+  for (let i = 0; i < profiles.length; i++) {
+    const left = profiles[i];
+    if (!left.compact) continue;
 
-  for (let i = 0; i < limit; i++) {
-    for (let j = i + 1; j < limit; j++) {
-      const score = jaroWinklerSimilarity(normalized[i], normalized[j]);
+    const candidateIndices = gatherCandidateIndices(left, buckets);
+
+    for (const j of candidateIndices) {
+      if (j <= i) continue;
+
+      const right = profiles[j];
+      if (!right.compact) continue;
+
+      if (!areComparableLengths(left.compact, right.compact)) continue;
+      if (!sharedLeadingDigitToken(left.compact, right.compact)) continue;
+
+      const pairKey = `${i}:${j}`;
+      if (seenPairs.has(pairKey)) continue;
+      seenPairs.add(pairKey);
+
+      const score = jaroWinklerSimilarity(left.normalized, right.normalized);
       if (score >= MATCH_THRESHOLD_NEAR) {
+        const leftActivity = activityProfiles.get(left.original);
+        const rightActivity = activityProfiles.get(right.original);
+        if (!leftActivity || !rightActivity) continue;
+
+        const sharedAmountPatterns = countSharedValues(leftActivity.amounts, rightActivity.amounts);
+        const sharedDatePatterns = countSharedValues(leftActivity.dates, rightActivity.dates);
+        const sharedReferencePatterns = countSharedValues(leftActivity.references, rightActivity.references);
+        const patternScore = computePatternScore(
+          sharedAmountPatterns,
+          sharedDatePatterns,
+          sharedReferencePatterns,
+          leftActivity,
+          rightActivity
+        );
+        const riskScore = computeEntityPairRiskScore(score, patternScore, leftActivity, rightActivity);
+
         let matchType: EntityMatch['matchType'] = 'NEAR_DUPLICATE';
         if (score >= MATCH_THRESHOLD_EXACT) matchType = 'EXACT';
 
         matches.push({
-          entity1: entities[i],
-          entity2: entities[j],
+          entity1: left.original,
+          entity2: right.original,
           similarityScore: parseFloat(score.toFixed(4)),
           matchType,
+          sharedAmountPatterns,
+          sharedDatePatterns,
+          sharedReferencePatterns,
+          sharedAmountExamples: collectSharedAmountExamples(leftActivity.amounts, rightActivity.amounts),
+          transactionCount1: leftActivity.transactionCount,
+          transactionCount2: rightActivity.transactionCount,
+          totalVolume1: leftActivity.totalVolume,
+          totalVolume2: rightActivity.totalVolume,
+          riskScore,
+          patternScore,
         });
       }
     }
