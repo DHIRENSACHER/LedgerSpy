@@ -3,10 +3,26 @@
 // PRD Section 8.6 — Fixed right panel, composite risk score
 // ============================================================
 
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { useLedgerStore } from '@/store/ledger';
 import { downloadReport } from '@/lib/report';
 // RiskFactorBreakdown used via analysisResult.riskFactors
+
+const API_BASE = 'http://localhost:8000';
+
+async function fetchWithTimeout(
+  url: string,
+  options: RequestInit,
+  timeoutMs: number,
+): Promise<Response> {
+  const controller = new AbortController();
+  const id = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(url, { ...options, signal: controller.signal });
+  } finally {
+    clearTimeout(id);
+  }
+}
 
 // ── Circular Risk Gauge ───────────────────────────────────────
 
@@ -243,6 +259,9 @@ const ExplainableRiskSidebar: React.FC = () => {
   const factors = analysisResult?.riskFactors;
   const alerts = analysisResult?.alerts ?? [];
   const narrative = analysisResult?.narrative ?? '';
+  const [aiConclusion, setAiConclusion] = useState<string>('');
+  const [isGeneratingConclusion, setIsGeneratingConclusion] = useState(false);
+  const [aiConclusionError, setAiConclusionError] = useState<string>('');
 
   const factorBars = factors
     ? ([
@@ -256,6 +275,81 @@ const ExplainableRiskSidebar: React.FC = () => {
     if (!tAccount || !analysisResult || !hygieneStats) return;
     downloadReport(tAccount, analysisResult, hygieneStats);
   };
+
+  useEffect(() => {
+    if (appPhase !== 'READY' || !analysisResult || !narrative) {
+      setAiConclusion('');
+      setIsGeneratingConclusion(false);
+      setAiConclusionError('');
+      return;
+    }
+
+    let cancelled = false;
+    const generate = async () => {
+      setAiConclusion('');
+      setAiConclusionError('');
+      setIsGeneratingConclusion(true);
+      try {
+        const response = await fetchWithTimeout(
+          `${API_BASE}/api/generate-sidebar-conclusion`,
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              risk_score: analysisResult.riskScore,
+              baseline_narrative: narrative,
+              alert_count: analysisResult.alerts.length,
+              benford_mad: analysisResult.benford.mad,
+              total_transactions: analysisResult.benford.totalTransactions,
+            }),
+          },
+          180_000,
+        );
+
+        if (!response.ok) {
+          throw new Error(
+            response.status === 404
+              ? 'Sidebar phi3 endpoint not found. Restart the LedgerSpy analytics server on port 8000.'
+              : `Sidebar phi3 request failed (${response.status}).`,
+          );
+        }
+
+        const data = await response.json() as {
+          success: boolean;
+          conclusion?: string | null;
+          error?: string | null;
+        };
+
+        if (!cancelled) {
+          if (data.success && data.conclusion) {
+            setAiConclusion(data.conclusion);
+          } else {
+            setAiConclusionError(data.error ?? 'phi3:latest did not return a valid sidebar conclusion.');
+          }
+        }
+      } catch (error) {
+        if (!cancelled) {
+          if (error instanceof Error && error.name === 'AbortError') {
+            setAiConclusionError('phi3:latest is taking too long or is stalled. The sidebar waited 180 seconds.');
+          } else if (error instanceof Error) {
+            setAiConclusionError(error.message);
+          } else {
+            setAiConclusionError('Unable to generate the sidebar conclusion with phi3:latest.');
+          }
+        }
+      } finally {
+        if (!cancelled) {
+          setIsGeneratingConclusion(false);
+        }
+      }
+    };
+
+    void generate();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [analysisResult, appPhase, narrative]);
 
   return (
     <aside
@@ -322,12 +416,35 @@ const ExplainableRiskSidebar: React.FC = () => {
           <h3 className="heading-serif font-semibold text-sm mb-2" style={{ color: 'var(--color-slate)' }}>
             AI Conclusion
           </h3>
-          <p
-            className="text-xs leading-relaxed"
-            style={{ color: '#475569' }}
-          >
-            {narrative}
-          </p>
+          {isGeneratingConclusion ? (
+            <>
+              <p className="text-xs leading-relaxed" style={{ color: '#64748b' }}>
+                Waiting for Ollama <strong>`phi3:latest`</strong> to generate the conclusion. This card will populate when the model responds.
+              </p>
+              <p className="text-[11px] mt-2" style={{ color: '#94a3b8' }}>
+                Generating with Ollama `phi3:latest`…
+              </p>
+            </>
+          ) : aiConclusion ? (
+            <p
+              className="text-xs leading-relaxed"
+              style={{ color: '#475569' }}
+            >
+              {aiConclusion}
+            </p>
+          ) : (
+            <div
+              className="text-xs leading-relaxed"
+              style={{ color: 'var(--color-crimson)' }}
+            >
+              <p>phi3:latest conclusion unavailable.</p>
+              {aiConclusionError && (
+                <p className="mt-2" style={{ color: '#64748b' }}>
+                  {aiConclusionError}
+                </p>
+              )}
+            </div>
+          )}
         </div>
       )}
 

@@ -73,3 +73,73 @@ def generate_memo(
         }
     except Exception as e:
         return {"success": False, "memo": None, "error": str(e)}
+
+
+def build_sidebar_conclusion_prompt(
+    risk_score: int,
+    baseline_narrative: str,
+    alert_count: int,
+    benford_mad: float,
+    total_transactions: int,
+) -> str:
+    return f"""You are a forensic audit assistant writing a short executive conclusion for a compact dashboard card.
+
+INPUTS:
+- Composite risk score: {risk_score}/100
+- Alert count: {alert_count}
+- Benford MAD: {benford_mad:.4f}
+- Total transactions analysed: {total_transactions}
+- Baseline findings: {baseline_narrative}
+
+TASK:
+Write exactly one short paragraph for an "AI Conclusion" card.
+Requirements:
+- Keep the output between 45 and 70 words.
+- Use formal forensic-audit language.
+- Start with one of these labels only: HIGH RISK:, ELEVATED RISK:, LOW-MODERATE RISK:, or CLEAN:
+- Mention the core anomaly pattern and the recommended next action.
+- Do not use bullet points.
+- Do not add headings, markdown, or explanations outside the paragraph."""
+
+
+def generate_sidebar_conclusion(
+    risk_score: int,
+    baseline_narrative: str,
+    alert_count: int,
+    benford_mad: float,
+    total_transactions: int,
+) -> dict:
+    try:
+        prompt = build_sidebar_conclusion_prompt(
+            risk_score=risk_score,
+            baseline_narrative=baseline_narrative,
+            alert_count=alert_count,
+            benford_mad=benford_mad,
+            total_transactions=total_transactions,
+        )
+        response = requests.post(
+            "http://localhost:11434/api/generate",
+            json={"model": "phi3:latest", "prompt": prompt, "stream": False},
+            timeout=90,
+        )
+        response.raise_for_status()
+        text = (response.json().get("response", "") or "").strip()
+        return {
+            "success": True,
+            "conclusion": " ".join(text.split()),
+            "error": None,
+        }
+    except requests.exceptions.ConnectionError:
+        return {
+            "success": False,
+            "conclusion": None,
+            "error": "Ollama is not running. Start it with: ollama serve",
+        }
+    except requests.exceptions.Timeout:
+        return {
+            "success": False,
+            "conclusion": None,
+            "error": "Ollama timed out while generating the sidebar conclusion.",
+        }
+    except Exception as e:
+        return {"success": False, "conclusion": None, "error": str(e)}

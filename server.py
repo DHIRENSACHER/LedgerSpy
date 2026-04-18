@@ -26,7 +26,7 @@ from modules.preprocessor import (
 )
 from modules.monte_carlo import run_simulation
 from modules.shap_explainer import detect_and_explain
-from modules.llm_memo import generate_memo
+from modules.llm_memo import generate_memo, generate_sidebar_conclusion
 
 # ── App setup ─────────────────────────────────────────────────
 
@@ -140,6 +140,14 @@ class MemoRequest(BaseModel):
     datasets_used: int
 
 
+class SidebarConclusionRequest(BaseModel):
+    risk_score: int
+    baseline_narrative: str
+    alert_count: int
+    benford_mad: float
+    total_transactions: int
+
+
 # ── Helpers ───────────────────────────────────────────────────
 
 def _load_benchmarks() -> list:
@@ -241,6 +249,17 @@ async def generate_audit_memo(body: MemoRequest):
         datasets_used=body.datasets_used,
     )
     return result
+
+
+@app.post("/api/generate-sidebar-conclusion")
+async def generate_ai_sidebar_conclusion(body: SidebarConclusionRequest):
+    return generate_sidebar_conclusion(
+        risk_score=body.risk_score,
+        baseline_narrative=body.baseline_narrative,
+        alert_count=body.alert_count,
+        benford_mad=body.benford_mad,
+        total_transactions=body.total_transactions,
+    )
 
 
 if __name__ == "__main__":
