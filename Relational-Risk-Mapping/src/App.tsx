@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { ShieldAlert, Activity, Users, Database, Server, Info, AlertTriangle, Plus, Search, UploadCloud } from 'lucide-react';
+import React, { useState, useEffect, useRef } from 'react';
+import { ShieldAlert, Activity, Users, Database, Server, Info, AlertTriangle, Plus, UploadCloud } from 'lucide-react';
 import Papa from 'papaparse';
 import { RiskMap } from './components/RiskMap';
 import type { GraphData, GraphNode, GraphLink } from './data/mockData';
@@ -14,6 +14,64 @@ function App() {
   const [newNodeName, setNewNodeName] = useState('');
   const [newNodeType, setNewNodeType] = useState<'Employee' | 'Vendor' | 'BankAccount' | 'Client'>('Employee');
   const [newNodeRisk, setNewNodeRisk] = useState(50);
+
+  // AI Risk Cloud state (only for red nodes)
+  const [aiExplanation, setAiExplanation] = useState<string | null>(null);
+  const [isAiLoading, setIsAiLoading] = useState(false);
+  const [showAiCloud, setShowAiCloud] = useState(false);
+  const abortRef = useRef<AbortController | null>(null);
+
+  useEffect(() => {
+    // Cancel any in-flight request
+    abortRef.current?.abort();
+
+    if (!selectedNode || selectedNode.riskScore <= 70) {
+      setShowAiCloud(false);
+      setAiExplanation(null);
+      setIsAiLoading(false);
+      return;
+    }
+
+    setShowAiCloud(true);
+    setAiExplanation(null);
+    setIsAiLoading(true);
+
+    const ctrl = new AbortController();
+    abortRef.current = ctrl;
+
+    const details = selectedNode.details
+      ? Object.entries(selectedNode.details)
+          .map(([k, v]) => `${k}: ${v}`)
+          .join(', ')
+      : 'none';
+
+    const prompt =
+      `You are a forensic financial auditor reviewing a relational risk map. ` +
+      `Analyze the following high-risk entity and explain in exactly 2–3 concise sentences ` +
+      `why it is flagged as HIGH RISK. Be specific about the fraud indicators.\n\n` +
+      `Entity: ${selectedNode.name}\n` +
+      `Type: ${selectedNode.type}\n` +
+      `Risk Score: ${selectedNode.riskScore}/100\n` +
+      `Details: ${details}`;
+
+    fetch('http://localhost:11434/api/generate', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ model: 'phi3:latest', prompt, stream: false }),
+      signal: ctrl.signal,
+    })
+      .then(r => r.json())
+      .then(d => {
+        setAiExplanation(d.response?.trim() || 'No explanation returned.');
+        setIsAiLoading(false);
+      })
+      .catch(err => {
+        if (err.name !== 'AbortError') {
+          setAiExplanation('AI analysis unavailable — ensure Ollama is running with phi3:latest.');
+          setIsAiLoading(false);
+        }
+      });
+  }, [selectedNode]);
 
   const getRiskBadge = (score: number) => {
     if (score > 70) return <div className="risk-badge high"><AlertTriangle size={12} style={{ marginRight: '4px' }} /> High Risk</div>;
@@ -46,7 +104,7 @@ function App() {
         
         // Add Main Account
         const mainAccountId = 'main_account';
-        nodesMap.set(mainAccountId, {
+          nodesMap.set(mainAccountId, {
           id: mainAccountId,
           name: 'Main Account',
           type: 'BankAccount',
@@ -180,6 +238,46 @@ function App() {
     <div className="app-container" style={{ position: 'relative', width: '100vw', height: '100vh', background: '#E0E5EC' }}>
       {/* 3D WebGL Canvas Background */}
       <RiskMap data={data} onNodeClick={setSelectedNode} />
+
+      {/* AI Risk Cloud — only visible for red (high-risk) nodes */}
+      {showAiCloud && selectedNode && selectedNode.riskScore > 70 && (
+        <div className="risk-cloud-overlay">
+          <div className="risk-cloud-bubble">
+            {/* Header row */}
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '14px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--color-crimson)', fontWeight: 700, fontSize: '11px', textTransform: 'uppercase', letterSpacing: '0.1em' }}>
+                <span style={{ width: '8px', height: '8px', borderRadius: '50%', background: 'var(--color-crimson)', boxShadow: '0 0 8px var(--color-crimson)', display: 'inline-block' }} />
+                AI Risk Analysis &mdash; phi3
+              </div>
+              <button
+                onClick={() => setShowAiCloud(false)}
+                style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--color-text-subtle)', fontSize: '14px', lineHeight: 1, padding: '2px 4px' }}
+              >
+                ✕
+              </button>
+            </div>
+
+            {/* Entity name subheader */}
+            <div style={{ fontSize: '12px', fontWeight: 600, color: 'var(--color-text-secondary)', marginBottom: '12px' }}>
+              {selectedNode.name}
+            </div>
+
+            {/* Content */}
+            {isAiLoading ? (
+              <div style={{ display: 'flex', alignItems: 'center', gap: '10px', color: 'var(--color-text-secondary)', fontSize: '13px' }}>
+                <span>Analyzing risk patterns</span>
+                <span>
+                  <span className="risk-cloud-dot" />
+                  <span className="risk-cloud-dot" />
+                  <span className="risk-cloud-dot" />
+                </span>
+              </div>
+            ) : (
+              <p className="risk-cloud-text">{aiExplanation}</p>
+            )}
+          </div>
+        </div>
+      )}
 
       {/* HUD Overlay */}
       <div className="hud-container">
