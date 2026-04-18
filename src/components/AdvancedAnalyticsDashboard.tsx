@@ -95,10 +95,10 @@ const ServerStatusBadge: React.FC<{
       <div className="flex items-center gap-1.5">
         <span
           className="inline-block w-2 h-2 rounded-full"
-          style={{ background: '#94a3b8', animation: 'pulse-green 1.2s infinite' }}
+          style={{ background: '#475569', animation: 'pulse-green 1.2s infinite' }}
           aria-hidden="true"
         />
-        <span style={{ fontSize: '0.7rem', color: '#94a3b8', fontWeight: 600 }}>
+        <span style={{ fontSize: '0.7rem', color: '#475569', fontWeight: 600 }}>
           Connecting to server…
         </span>
       </div>
@@ -496,10 +496,10 @@ const AdvancedAnalyticsDashboard: React.FC = () => {
         {hasRun && (
           <>
             <nav
-              className="flex gap-1 overflow-x-auto"
+              className="flex gap-2 overflow-x-auto px-4 py-3"
               role="tablist"
               aria-label="Advanced analytics phases"
-              style={{ flexShrink: 0 }}
+              style={{ flexShrink: 0, margin: '0 -8px' }}
             >
               {SUB_TABS.map((tab) => {
                 const isActive = subTab === tab.id;
@@ -522,17 +522,18 @@ const AdvancedAnalyticsDashboard: React.FC = () => {
                       cursor: 'pointer',
                     }}
                   >
-                    <span style={{ color: isActive ? 'var(--color-teal)' : '#94a3b8' }}>
+                    <span style={{ color: isActive ? 'var(--color-teal)' : '#475569' }}>
                       {tab.icon}
                     </span>
                     <span
-                      className="pill"
+                      className="flex items-center justify-center rounded-full font-bold uppercase tracking-wider"
                       style={{
                         fontSize: '0.6rem',
-                        padding: '1px 5px',
-                        background: isActive ? 'rgba(20,184,166,0.1)' : 'rgba(30,41,59,0.07)',
-                        color: isActive ? 'var(--color-teal)' : '#94a3b8',
-                        border: isActive ? '1px solid rgba(20,184,166,0.3)' : '1px solid transparent',
+                        padding: '2px 8px',
+                        background: isActive ? 'rgba(20,184,166,0.15)' : 'rgba(30,41,59,0.06)',
+                        color: isActive ? 'var(--color-teal)' : '#475569',
+                        border: isActive ? '1px solid rgba(20,184,166,0.4)' : '1px solid transparent',
+                        lineHeight: 1,
                       }}
                     >
                       {tab.phase}
@@ -582,7 +583,7 @@ const AdvancedAnalyticsDashboard: React.FC = () => {
               ))}
             </div>
             {!serverOnline && !serverChecking && (
-              <p className="text-xs mt-3 mono-data" style={{ color: '#94a3b8' }}>
+              <p className="text-xs mt-3 mono-data" style={{ color: '#475569' }}>
                 python server.py
               </p>
             )}

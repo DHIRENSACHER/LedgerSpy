@@ -89,7 +89,7 @@ const AuditPane: React.FC<PaneProps> = ({
   const totalPages = Math.ceil(total / PAGE_SIZE);
 
   const SortIndicator: React.FC<{ field: SortField }> = ({ field }) => {
-    if (sortField !== field) return <span style={{ color: '#94a3b8', fontSize: '10px' }}>↕</span>;
+    if (sortField !== field) return <span style={{ color: '#475569', fontSize: '10px' }}>↕</span>;
     return (
       <span style={{ color: 'var(--color-teal)', fontSize: '10px' }}>
         {sortDir === 'asc' ? '↑' : '↓'}
@@ -125,7 +125,7 @@ const AuditPane: React.FC<PaneProps> = ({
             {title}
           </span>
         </div>
-        <span className="text-xs" style={{ color: '#94a3b8' }}>
+        <span className="text-xs" style={{ color: '#475569' }}>
           {total.toLocaleString('en-IN')} entries
           {selectedDigitFilter !== null && ` · Digit ${selectedDigitFilter}`}
         </span>
@@ -174,7 +174,7 @@ const AuditPane: React.FC<PaneProps> = ({
       <div className="flex-1 overflow-y-auto">
         {pageEntries.length === 0 ? (
           <div className="flex items-center justify-center h-24">
-            <p className="text-sm" style={{ color: '#94a3b8' }}>
+            <p className="text-sm" style={{ color: '#475569' }}>
               {selectedDigitFilter !== null || searchQuery
                 ? 'No entries match the current filter'
                 : 'No entries available'}
@@ -186,7 +186,7 @@ const AuditPane: React.FC<PaneProps> = ({
             return (
               <div
                 key={entry.id}
-                className="grid px-3 py-1.5 text-xs"
+                className="grid px-3 py-2.5 text-xs"
                 style={{
                   gridTemplateColumns: '90px 1fr 70px 60px 70px',
                   background:
@@ -212,7 +212,7 @@ const AuditPane: React.FC<PaneProps> = ({
                 >
                   {entry.particulars}
                 </span>
-                <span className="font-mono truncate" style={{ color: '#94a3b8', fontSize: '0.7rem' }}>
+                <span className="font-mono truncate" style={{ color: '#475569', fontSize: '0.7rem' }}>
                   {entry.jf || '—'}
                 </span>
                 <span
@@ -226,15 +226,15 @@ const AuditPane: React.FC<PaneProps> = ({
                     <span
                       style={{
                         display: 'inline-block',
-                        width: '8px',
-                        height: '8px',
+                        width: '14px',
+                        height: '14px',
                         borderRadius: '50%',
                         background: alertColor,
                       }}
                       aria-label={`Risk flag: ${alertColor === '#dc2626' ? 'Critical' : 'High'}`}
                     />
                   ) : (
-                    <span style={{ color: '#22c55e', fontSize: '0.65rem' }}>✓</span>
+                    <span style={{ color: '#22c55e', fontSize: '0.85rem' }}>✓</span>
                   )}
                 </span>
               </div>
@@ -314,7 +314,7 @@ const BilateralAuditTrail: React.FC = () => {
             height="36"
             viewBox="0 0 24 24"
             fill="none"
-            stroke="#94a3b8"
+            stroke="#475569"
             strokeWidth="1.5"
             aria-hidden="true"
           >
@@ -324,7 +324,7 @@ const BilateralAuditTrail: React.FC = () => {
             <line x1="16" y1="17" x2="8" y2="17" />
             <polyline points="10 9 9 9 8 9" />
           </svg>
-          <p className="text-sm" style={{ color: '#94a3b8' }}>
+          <p className="text-sm" style={{ color: '#475569' }}>
             Bilateral Audit Trail will appear after ledger load
           </p>
         </div>

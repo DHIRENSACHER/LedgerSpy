@@ -215,7 +215,7 @@ const FuzzyEntityMatrix: React.FC = () => {
           </div>
           <div className="skeleton" style={{ minHeight: '240px' }} />
         </div>
-        <p className="text-xs mt-3" style={{ color: '#94a3b8' }}>
+        <p className="text-xs mt-3" style={{ color: '#475569' }}>
           Awaiting ledger data for fuzzy entity reconciliation
         </p>
       </div>
@@ -312,7 +312,7 @@ const FuzzyEntityMatrix: React.FC = () => {
               <p className="text-sm font-semibold" style={{ color: '#1f9d68' }}>
                 {matches.length === 0 ? 'No suspiciously similar entity names detected' : 'No matches for the current filter'}
               </p>
-              <p className="text-xs mt-2" style={{ color: '#94a3b8' }}>
+              <p className="text-xs mt-2" style={{ color: '#475569' }}>
                 Try another match type filter or search query to inspect a different cluster.
               </p>
             </div>
@@ -342,7 +342,7 @@ const FuzzyEntityMatrix: React.FC = () => {
                 <span className="text-right">Risk</span>
               </div>
 
-              <div className="space-y-2 overflow-y-auto" style={{ flex: 1, minHeight: 0, padding: '2px' }}>
+              <div className="space-y-4 overflow-y-auto" style={{ flex: 1, minHeight: 0, padding: '12px' }}>
                 {filtered.map((match) => {
                   const key = `${match.entity1}::${match.entity2}`;
                   const isSelected = key === selectedKey;
@@ -352,24 +352,27 @@ const FuzzyEntityMatrix: React.FC = () => {
                   return (
                     <button
                       key={key}
-                      className="w-full text-left"
+                      className="w-full text-left rounded-xl transition-all"
                       onClick={() => setSelectedKey(key)}
                       role="listitem"
                       aria-pressed={isSelected}
                       style={{
                         border: 'none',
-                        background: 'transparent',
+                        background: isSelected ? 'var(--bg-base)' : 'transparent',
+                        boxShadow: isSelected 
+                          ? '6px 6px 12px var(--shadow-dark), -6px -6px 12px var(--shadow-light)' 
+                          : 'none',
                         cursor: 'pointer',
+                        padding: 0,
                       }}
                     >
                       <div
-                        className="surface-subtle"
                         style={{
                           padding: '14px 16px',
                           borderLeft: `4px solid ${borderColor}`,
-                          boxShadow: isSelected ? '0 14px 24px rgba(15, 23, 42, 0.09), inset 0 1px 0 rgba(255,255,255,0.82)' : undefined,
+                          borderRadius: 'inherit',
                           transform: isSelected ? 'translateY(-1px)' : 'none',
-                          transition: 'transform 0.18s ease, box-shadow 0.18s ease',
+                          transition: 'transform 0.18s ease',
                         }}
                       >
                         <div className="grid items-center gap-3" style={{ gridTemplateColumns: 'minmax(0,1.5fr) 120px 140px 92px' }}>
@@ -378,12 +381,12 @@ const FuzzyEntityMatrix: React.FC = () => {
                               <span className="truncate text-sm font-semibold" style={{ color: 'var(--color-slate)' }} title={match.entity1}>
                                 {match.entity1}
                               </span>
-                              <span className="pill" style={{ color: borderColor, background: `${borderColor}12`, border: `1px solid ${borderColor}24`, fontSize: '0.62rem', padding: '2px 7px' }}>
+                              <span className="inline-flex items-center justify-center rounded-full font-bold uppercase tracking-wider" style={{ color: borderColor, background: `${borderColor}15`, border: `1px solid ${borderColor}40`, fontSize: '0.62rem', padding: '3px 8px', lineHeight: 1 }}>
                                 {MATCH_TYPE_LABELS[match.matchType]}
                               </span>
                             </div>
                             <div className="flex items-center gap-2 min-w-0">
-                              <span style={{ color: '#94a3b8' }}>↔</span>
+                              <span style={{ color: '#475569' }}>↔</span>
                               <span className="truncate text-sm font-semibold" style={{ color: '#46556b' }} title={match.entity2}>
                                 {match.entity2}
                               </span>
@@ -510,7 +513,7 @@ const FuzzyEntityMatrix: React.FC = () => {
                                   display: 'flex',
                                   alignItems: 'center',
                                   justifyContent: 'center',
-                                  color: '#94a3b8',
+                                  color: '#475569',
                                   fontSize: '0.72rem',
                                   fontWeight: 700,
                                 }}
@@ -592,7 +595,7 @@ const FuzzyEntityMatrix: React.FC = () => {
                     <p className="text-sm font-semibold" style={{ color: 'var(--color-slate)' }}>
                       {selectedMatch.entity1}
                     </p>
-                    <p className="text-sm my-1" style={{ color: '#94a3b8' }}>matched with</p>
+                    <p className="text-sm my-1" style={{ color: '#475569' }}>matched with</p>
                     <p className="text-sm font-semibold" style={{ color: '#46556b' }}>
                       {selectedMatch.entity2}
                     </p>

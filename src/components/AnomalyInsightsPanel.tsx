@@ -154,7 +154,7 @@ const AnomalyRow: React.FC<{ record: AnomalyRecord; index: number }> = ({ record
               whiteSpace: 'nowrap',
             }}
           >
-            {record.narration ?? <span style={{ color: '#94a3b8', fontStyle: 'italic' }}>—</span>}
+            {record.narration ?? <span style={{ color: '#475569', fontStyle: 'italic' }}>—</span>}
           </span>
         </td>
         <td className="px-3 py-2">
@@ -166,7 +166,7 @@ const AnomalyRow: React.FC<{ record: AnomalyRecord; index: number }> = ({ record
           </span>
         </td>
         <td className="px-3 py-2 text-center">
-          <span style={{ color: '#94a3b8', fontSize: '0.75rem' }}>
+          <span style={{ color: '#475569', fontSize: '0.75rem' }}>
             {expanded ? '▲' : '▼'}
           </span>
         </td>
@@ -191,7 +191,7 @@ const AnomalyInsightsPanel: React.FC = () => {
   if (!anomalySummary) {
     return (
       <div className="neu-inset rounded-xl p-6 text-center">
-        <p className="text-sm" style={{ color: '#94a3b8' }}>No anomaly data available.</p>
+        <p className="text-sm" style={{ color: '#475569' }}>No anomaly data available.</p>
       </div>
     );
   }
@@ -251,9 +251,9 @@ const AnomalyInsightsPanel: React.FC = () => {
         </div>
 
         <div className="card-neu-sm text-center" style={{ minWidth: 100 }}>
-          <p className="text-xs" style={{ color: '#94a3b8' }}>Contamination</p>
+          <p className="text-xs" style={{ color: '#475569' }}>Contamination</p>
           <p className="text-sm font-bold mono-data" style={{ color: 'var(--color-slate)' }}>5%</p>
-          <p className="text-xs" style={{ color: '#94a3b8', marginTop: 2 }}>IsolationForest</p>
+          <p className="text-xs" style={{ color: '#475569', marginTop: 2 }}>IsolationForest</p>
         </div>
       </div>
 
@@ -271,7 +271,7 @@ const AnomalyInsightsPanel: React.FC = () => {
                     key={h}
                     className="px-3 py-2 text-left"
                     style={{
-                      color: '#94a3b8',
+                      color: '#475569',
                       fontSize: '0.68rem',
                       fontWeight: 700,
                       letterSpacing: '0.06em',
@@ -290,7 +290,7 @@ const AnomalyInsightsPanel: React.FC = () => {
               ))}
             </tbody>
           </table>
-          <p className="text-xs px-3 py-2" style={{ color: '#94a3b8' }}>
+          <p className="text-xs px-3 py-2" style={{ color: '#475569' }}>
             Click any row to expand SHAP risk attribution breakdown
           </p>
         </div>
@@ -299,7 +299,7 @@ const AnomalyInsightsPanel: React.FC = () => {
           <p className="text-sm font-semibold" style={{ color: 'var(--color-green)' }}>
             No anomalous transactions detected at 5% contamination threshold
           </p>
-          <p className="text-xs mt-1" style={{ color: '#94a3b8' }}>
+          <p className="text-xs mt-1" style={{ color: '#475569' }}>
             The Isolation Forest model found no statistically significant outliers in this dataset.
           </p>
         </div>

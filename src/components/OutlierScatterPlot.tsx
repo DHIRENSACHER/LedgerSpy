@@ -121,7 +121,7 @@ const OutlierScatterPlot: React.FC = () => {
       .attr('transform', `translate(${innerW / 2},${innerH + 28})`)
       .attr('text-anchor', 'middle')
       .attr('font-size', '10px')
-      .attr('fill', '#94a3b8')
+      .attr('fill', '#475569')
       .attr('font-family', 'Inter, sans-serif')
       .text('Transaction Amount (log scale)');
 
@@ -131,7 +131,7 @@ const OutlierScatterPlot: React.FC = () => {
       .attr('x', -(innerH / 2))
       .attr('text-anchor', 'middle')
       .attr('font-size', '10px')
-      .attr('fill', '#94a3b8')
+      .attr('fill', '#475569')
       .attr('font-family', 'Inter, sans-serif')
       .text('Z-Score');
 
@@ -201,7 +201,7 @@ const OutlierScatterPlot: React.FC = () => {
             ].map(({ color, label }) => (
               <div key={label} className="flex items-center gap-1">
                 <div className="w-2 h-2 rounded-full" style={{ background: color }} aria-hidden="true" />
-                <span className="text-xs" style={{ color: '#94a3b8' }}>{label}</span>
+                <span className="text-xs" style={{ color: '#475569' }}>{label}</span>
               </div>
             ))}
             <span className="pill pill-crimson text-xs" aria-label={`${outlierCount} outliers detected`}>
@@ -237,7 +237,7 @@ const OutlierScatterPlot: React.FC = () => {
 
         {appPhase !== 'READY' ? (
           <div className="flex items-center justify-center h-full">
-            <p className="text-sm" style={{ color: '#94a3b8' }}>
+            <p className="text-sm" style={{ color: '#475569' }}>
               Outlier analysis will appear after ledger load
             </p>
           </div>

@@ -102,7 +102,7 @@ const Rule1Card: React.FC<{ result: FabricationResult }> = ({ result }) => {
                 <span className="font-mono font-bold text-sm" style={{ color: 'var(--color-amber)' }}>
                   ₹{flag.amount.toLocaleString('en-IN')}
                 </span>
-                <p className="text-xs" style={{ color: '#94a3b8' }}>
+                <p className="text-xs" style={{ color: '#475569' }}>
                   ← ₹{flag.roundBase.toLocaleString('en-IN')} threshold
                 </p>
               </div>
@@ -110,14 +110,14 @@ const Rule1Card: React.FC<{ result: FabricationResult }> = ({ result }) => {
                 <p className="font-mono text-sm font-bold" style={{ color: 'var(--color-crimson)' }}>
                   {(flag.frequency * 100).toFixed(1)}%
                 </p>
-                <p className="text-xs" style={{ color: '#94a3b8' }}>
+                <p className="text-xs" style={{ color: '#475569' }}>
                   {flag.count} txns
                 </p>
               </div>
             </div>
           ))}
           {thresholdEvasion.flags.length > 5 && (
-            <p className="text-xs text-center" style={{ color: '#94a3b8' }}>
+            <p className="text-xs text-center" style={{ color: '#475569' }}>
               +{thresholdEvasion.flags.length - 5} more flagged amounts
             </p>
           )}
@@ -135,7 +135,7 @@ const Rule1Card: React.FC<{ result: FabricationResult }> = ({ result }) => {
           </div>
         </div>
       ) : (
-        <p className="text-xs" style={{ color: '#94a3b8' }}>
+        <p className="text-xs" style={{ color: '#475569' }}>
           No abnormal clustering below approval thresholds detected.
         </p>
       )}
@@ -197,7 +197,7 @@ const Rule2Card: React.FC<{ result: FabricationResult }> = ({ result }) => {
         </div>
         <div>
           <p className="text-xs" style={{ color: '#64748b' }}>Expected</p>
-          <p className="font-mono font-bold text-lg" style={{ color: '#94a3b8', fontFamily: 'Courier New, monospace' }}>
+          <p className="font-mono font-bold text-lg" style={{ color: '#475569', fontFamily: 'Courier New, monospace' }}>
             1.00%
           </p>
         </div>
@@ -219,12 +219,12 @@ const Rule2Card: React.FC<{ result: FabricationResult }> = ({ result }) => {
             <BarChart data={chartData} margin={{ top: 2, right: 4, left: -28, bottom: 0 }}>
               <XAxis
                 dataKey="digit"
-                tick={{ fontSize: 8, fill: '#94a3b8' }}
+                tick={{ fontSize: 8, fill: '#475569' }}
                 interval={3}
                 axisLine={false}
                 tickLine={false}
               />
-              <YAxis tick={{ fontSize: 8, fill: '#94a3b8' }} axisLine={false} tickLine={false} />
+              <YAxis tick={{ fontSize: 8, fill: '#475569' }} axisLine={false} tickLine={false} />
               <ReferenceLine y={1.0} stroke="#64748b" strokeDasharray="3 3" strokeWidth={1} />
               <Tooltip
                 formatter={(v: number) => [`${v.toFixed(3)}%`, 'Frequency']}
@@ -328,7 +328,7 @@ const Rule3Card: React.FC<{ result: FabricationResult }> = ({ result }) => {
               </div>
             ))}
             {velocityInjection.groups.length > 5 && (
-              <p className="text-xs text-center" style={{ color: '#94a3b8' }}>
+              <p className="text-xs text-center" style={{ color: '#475569' }}>
                 +{velocityInjection.groups.length - 5} more groups
               </p>
             )}
@@ -348,7 +348,7 @@ const Rule3Card: React.FC<{ result: FabricationResult }> = ({ result }) => {
           </div>
         </div>
       ) : (
-        <p className="text-xs" style={{ color: '#94a3b8' }}>
+        <p className="text-xs" style={{ color: '#475569' }}>
           No velocity injection pattern detected. All same-date identical postings ≤ 3.
         </p>
       )}
@@ -369,7 +369,7 @@ const FabricationHeuristicsPanel: React.FC = () => {
           <div key={r} className="card-neu-sm" style={{ minHeight: '80px' }}>
             <div className="skeleton mb-2" style={{ width: '60%', height: '16px' }} />
             <div className="skeleton" style={{ width: '100%', height: '40px' }} />
-            <p className="text-xs mt-2" style={{ color: '#94a3b8' }}>
+            <p className="text-xs mt-2" style={{ color: '#475569' }}>
               Rule {r} — awaiting ledger data
             </p>
           </div>

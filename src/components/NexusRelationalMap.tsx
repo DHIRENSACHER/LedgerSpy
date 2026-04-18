@@ -171,7 +171,6 @@ const NexusRelationalMap: React.FC = () => {
       .style('position', 'absolute')
       .style('pointer-events', 'none')
       .style('opacity', 0)
-      .style('background', 'var(--bg-base)')
       .style('box-shadow', '4px 4px 8px var(--shadow-dark), -4px -4px 8px var(--shadow-light)')
       .style('border-radius', '8px')
       .style('padding', '8px 12px')
@@ -239,7 +238,7 @@ const NexusRelationalMap: React.FC = () => {
             ].map(({ color, label }) => (
               <div key={label} className="flex items-center gap-1">
                 <div className="w-2 h-2 rounded-full" style={{ background: color }} aria-hidden="true" />
-                <span className="text-xs" style={{ color: '#94a3b8' }}>{label}</span>
+                <span className="text-xs" style={{ color: '#475569' }}>{label}</span>
               </div>
             ))}
           </div>
@@ -260,7 +259,7 @@ const NexusRelationalMap: React.FC = () => {
                 height="32"
                 viewBox="0 0 24 24"
                 fill="none"
-                stroke="#94a3b8"
+                stroke="#475569"
                 strokeWidth="1.5"
                 aria-hidden="true"
               >
@@ -270,7 +269,7 @@ const NexusRelationalMap: React.FC = () => {
                 <line x1="8.59" y1="13.51" x2="15.42" y2="17.49" />
                 <line x1="15.41" y1="6.51" x2="8.59" y2="10.49" />
               </svg>
-              <p className="text-sm" style={{ color: '#94a3b8' }}>
+              <p className="text-sm" style={{ color: '#475569' }}>
                 Entity map will appear after ledger analysis
               </p>
             </div>
@@ -281,7 +280,7 @@ const NexusRelationalMap: React.FC = () => {
       </div>
 
       {hasData && (
-        <p className="text-xs mt-2 text-center" style={{ color: '#94a3b8' }}>
+        <p className="text-xs mt-2 text-center" style={{ color: '#475569' }}>
           Drag nodes to rearrange · Scroll to zoom ·{' '}
           {analysisResult.entityNodes.length} entities ·{' '}
           {analysisResult.entityEdges.length} connections

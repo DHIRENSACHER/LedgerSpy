@@ -101,7 +101,7 @@ const CustomTooltip: React.FC<CustomTooltipProps> = ({ active, payload, label, d
       </div>
       <p
         className="mt-2 text-xs"
-        style={{ color: '#94a3b8', fontStyle: 'italic', borderTop: '1px solid rgba(195, 200, 207, 0.5)', paddingTop: '4px' }}
+        style={{ color: '#475569', fontStyle: 'italic', borderTop: '1px solid rgba(195, 200, 207, 0.5)', paddingTop: '4px' }}
       >
         {result.faisStatus.substring(0, 80)}{result.faisStatus.length > 80 ? '…' : ''}
       </p>
@@ -133,7 +133,7 @@ const CustomLegend: React.FC = () => (
       ].map(({ color, label }) => (
         <div key={label} className="flex items-center gap-1" role="listitem">
           <div className="w-3 h-3 rounded-sm" style={{ background: color }} aria-hidden="true" />
-          <span className="text-xs" style={{ color: '#94a3b8' }}>{label}</span>
+          <span className="text-xs" style={{ color: '#475569' }}>{label}</span>
         </div>
       ))}
     </div>
@@ -174,7 +174,7 @@ const FrequencyProfilerChart: React.FC = () => {
       >
         <div className="text-center">
           <div className="skeleton mb-3" style={{ width: '200px', height: '120px', margin: '0 auto' }} aria-hidden="true" />
-          <p className="text-sm" style={{ color: '#94a3b8' }}>
+          <p className="text-sm" style={{ color: '#475569' }}>
             Load a ledger to see Benford frequency analysis
           </p>
         </div>
@@ -189,7 +189,7 @@ const FrequencyProfilerChart: React.FC = () => {
           Digital Frequency Profiler
         </h3>
         <div className="flex items-center gap-2">
-          <span className="text-xs" style={{ color: '#94a3b8' }}>
+          <span className="text-xs" style={{ color: '#475569' }}>
             MAD: <strong style={{ fontFamily: 'monospace', color: benford.gaugeColor }}>
               {benford.mad.toFixed(4)}
             </strong>
@@ -237,11 +237,11 @@ const FrequencyProfilerChart: React.FC = () => {
                 position: 'insideBottom',
                 offset: -2,
                 fontSize: 10,
-                fill: '#94a3b8',
+                fill: '#475569',
               }}
             />
             <YAxis
-              tick={{ fontSize: 10, fill: '#94a3b8', fontFamily: 'Inter, sans-serif' }}
+              tick={{ fontSize: 10, fill: '#475569', fontFamily: 'Inter, sans-serif' }}
               axisLine={false}
               tickLine={false}
               tickFormatter={(v: number) => `${v.toFixed(0)}%`}

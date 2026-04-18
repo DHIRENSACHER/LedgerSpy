@@ -29,12 +29,14 @@ async function fetchWithTimeout(
 interface CircularGaugeProps {
   score: number;
   size?: number;
+  bgSize?: number;
 }
 
-const CircularGauge: React.FC<CircularGaugeProps> = ({ score, size = 100 }) => {
-  const radius = (size - 16) / 2;
+const CircularGauge: React.FC<CircularGaugeProps> = ({ score, size = 100, bgSize }) => {
+  const outerSize = bgSize || size + 40;
+  const radius = (size - 28) / 2;
   const circumference = 2 * Math.PI * radius;
-  const offset = circumference - (score / 100) * circumference;
+  const activeLength = Math.max(0.1, score / 100) * circumference;
 
   const color =
     score >= 71 ? '#dc2626' : score >= 41 ? '#f59e0b' : score > 0 ? '#14b8a6' : '#22c55e';
@@ -44,54 +46,62 @@ const CircularGauge: React.FC<CircularGaugeProps> = ({ score, size = 100 }) => {
 
   return (
     <div
-      className="relative flex items-center justify-center"
-      style={{ width: size, height: size }}
+      className="relative flex items-center justify-center neu-inset rounded-full shadow-[inset_4px_4px_10px_rgba(0,0,0,0.06),_inset_-4px_-4px_10px_rgba(255,255,255,1)]"
+      style={{ width: outerSize, height: outerSize, background: 'var(--bg-base)' }}
       role="img"
       aria-label={`Risk Score: ${score}/100 — ${label}`}
     >
-      <svg width={size} height={size} aria-hidden="true">
-        {/* Background circle */}
-        <circle
-          cx={size / 2}
-          cy={size / 2}
-          r={radius}
-          fill="none"
-          stroke="rgba(195, 200, 207, 0.4)"
-          strokeWidth="10"
-          style={{ filter: 'drop-shadow(inset 1px 1px 2px rgba(0,0,0,0.1))' }}
-        />
-        {/* Score arc */}
-        <circle
-          cx={size / 2}
-          cy={size / 2}
-          r={radius}
-          fill="none"
-          stroke={color}
-          strokeWidth="10"
-          strokeDasharray={circumference}
-          strokeDashoffset={offset}
-          strokeLinecap="round"
-          transform={`rotate(-90 ${size / 2} ${size / 2})`}
-          style={{ transition: 'stroke-dashoffset 1.2s cubic-bezier(0.34, 1.56, 0.64, 1), stroke 0.4s ease' }}
-        />
-      </svg>
+      <div 
+        className="absolute flex items-center justify-center rounded-full neu-raised shadow-[8px_8px_16px_var(--shadow-dark),_-8px_-8px_16px_var(--shadow-light)]" 
+        style={{ width: size, height: size }} 
+      >
+        <svg width={size} height={size} aria-hidden="true" className="absolute z-10 w-full h-full rotate-[-90deg]">
+          {/* Background track */}
+          <circle
+            cx={size / 2}
+            cy={size / 2}
+            r={radius}
+            fill="none"
+            stroke="rgba(195, 200, 207, 0.4)"
+            strokeWidth="10"
+            style={{ filter: 'drop-shadow(inset 1px 1px 2px rgba(0,0,0,0.1))' }}
+          />
+          {/* Score arc */}
+          <circle
+            cx={size / 2}
+            cy={size / 2}
+            r={radius}
+            fill="none"
+            stroke={color}
+            strokeWidth="10"
+            strokeDasharray={circumference}
+            strokeDashoffset={circumference - activeLength}
+            strokeLinecap="round"
+            style={{ 
+              transition: 'stroke-dashoffset 1.2s cubic-bezier(0.34, 1.56, 0.64, 1), stroke 0.4s ease',
+              filter: `drop-shadow(2px 4px 6px ${color}66)`
+            }}
+          />
+        </svg>
 
-      {/* Score text */}
-      <div className="absolute text-center">
-        <p
-          className="font-bold leading-none"
-          style={{
-            fontSize: '1.5rem',
-            color,
-            fontFamily: 'Courier New, monospace',
-          }}
-          aria-hidden="true"
-        >
-          {score}
-        </p>
-        <p className="text-xs font-bold mt-0.5" style={{ color, letterSpacing: '0.05em' }} aria-hidden="true">
-          {label}
-        </p>
+        {/* Score text inner ring */}
+        <div className="absolute text-center z-20 flex flex-col items-center justify-center rounded-full neu-inset-sm" style={{ width: size - 36, height: size - 36, background: 'var(--bg-base)'}}>
+          <p
+            className="font-bold leading-none tracking-tighter"
+            style={{
+              fontSize: '2.5rem',
+              color: 'var(--color-slate)',
+              fontFamily: 'var(--font-heading)',
+              textShadow: `0 2px 4px rgba(0,0,0,0.1)`
+            }}
+            aria-hidden="true"
+          >
+            {score}
+          </p>
+          <p className="text-[11px] font-black mt-1 uppercase" style={{ color: color, letterSpacing: '0.1em' }} aria-hidden="true">
+            {label}
+          </p>
+        </div>
       </div>
     </div>
   );
@@ -113,7 +123,7 @@ const FactorBar: React.FC<FactorBarProps> = ({ label, value, color, weight }) =>
         {label}
       </span>
       <div className="flex items-center gap-2">
-        <span className="text-xs" style={{ color: '#94a3b8' }}>({weight})</span>
+        <span className="text-xs" style={{ color: '#475569' }}>({weight})</span>
         <span
           className="font-mono text-xs font-bold"
           style={{ color, fontFamily: 'Courier New, monospace' }}
@@ -124,21 +134,23 @@ const FactorBar: React.FC<FactorBarProps> = ({ label, value, color, weight }) =>
       </div>
     </div>
     <div
+      className="neu-inset"
       style={{
-        height: '6px',
-        background: 'rgba(195, 200, 207, 0.4)',
-        borderRadius: '99px',
-        boxShadow: 'inset 1px 1px 2px var(--shadow-dark), inset -1px -1px 2px var(--shadow-light)',
+        height: '8px',
+        borderRadius: '999px',
+        overflow: 'hidden',
       }}
       role="presentation"
     >
       <div
+        className="h-full relative"
         style={{
           width: `${Math.min(value, 100)}%`,
-          height: '100%',
-          background: color,
-          borderRadius: '99px',
+          background: `linear-gradient(90deg, ${color}, ${color}dd)`,
+          borderTopRightRadius: '99px',
+          borderBottomRightRadius: '99px',
           transition: 'width 1s ease',
+          boxShadow: `2px 0 6px ${color}88`,
         }}
         role="meter"
         aria-valuenow={value}
@@ -206,7 +218,7 @@ const AlertItem: React.FC<AlertItemProps> = ({
           {faisCitation && (
             <p
               className="text-xs mt-1"
-              style={{ color: '#94a3b8', fontStyle: 'italic' }}
+              style={{ color: '#475569', fontStyle: 'italic' }}
             >
               {faisCitation.substring(0, 80)}{faisCitation.length > 80 ? '…' : ''}
             </p>
@@ -217,7 +229,7 @@ const AlertItem: React.FC<AlertItemProps> = ({
           style={{
             background: 'none',
             border: 'none',
-            color: '#94a3b8',
+            color: '#475569',
             cursor: 'pointer',
             padding: '2px',
             lineHeight: 1,
@@ -362,17 +374,39 @@ const ExplainableRiskSidebar: React.FC = () => {
       }}
       aria-label="Explainable Risk Sidebar"
     >
+      {/* Alerts Banner */}
+      {alerts.length > 0 && (
+        <div
+          className="card-neu"
+          role="region"
+          aria-label="Critical Status Banner"
+          style={{ background: '#dc262615', border: '1px solid #dc262630' }}
+        >
+          <div className="flex items-center gap-2 mb-2">
+             <span className="font-bold text-sm" style={{ color: '#dc2626' }}>Critical Status</span>
+             <span className="pill pill-crimson text-[10px] py-0">{alerts.length} Alerts</span>
+          </div>
+          <p className="text-xs leading-relaxed" style={{ color: '#475569' }}>
+             Multiple risk rules triggered. Please export the FAIS report for the full audit trail.
+          </p>
+        </div>
+      )}
+
       {/* Risk Score Gauge */}
-      <div className="card-neu flex flex-col items-center py-4">
-        <h2 className="heading-serif font-bold text-sm mb-3" style={{ color: 'var(--color-slate)' }}>
+      <div className="card-neu flex flex-col items-center py-6">
+        <h2 className="heading-serif font-bold text-base mb-6" style={{ color: 'var(--color-slate)' }}>
           Composite Risk Score
         </h2>
-        <CircularGauge score={riskScore} size={110} />
-        <p className="text-xs mt-3 text-center px-2" style={{ color: '#64748b' }}>
-          {appPhase !== 'READY'
-            ? 'Load a ledger to compute risk score'
-            : `Based on ${(analysisResult?.benford.totalTransactions ?? 0).toLocaleString('en-IN')} transactions`}
-        </p>
+        <div className="relative mb-4">
+          <CircularGauge bgSize={180} score={riskScore} size={150} />
+        </div>
+        <div className="neu-inset-sm mt-5 py-2 px-4 rounded-xl w-full text-center">
+          <p className="text-[11px] uppercase tracking-widest font-bold" style={{ color: '#64748b' }}>
+            {appPhase !== 'READY'
+              ? 'Status: Awaiting Ledger'
+              : `Based on ${(analysisResult?.benford.totalTransactions ?? 0).toLocaleString('en-IN')} Txns`}
+          </p>
+        </div>
       </div>
 
       {/* Factor Breakdown */}
@@ -421,7 +455,7 @@ const ExplainableRiskSidebar: React.FC = () => {
               <p className="text-xs leading-relaxed" style={{ color: '#64748b' }}>
                 Waiting for Ollama <strong>`phi3:latest`</strong> to generate the conclusion. This card will populate when the model responds.
               </p>
-              <p className="text-[11px] mt-2" style={{ color: '#94a3b8' }}>
+              <p className="text-[11px] mt-2" style={{ color: '#475569' }}>
                 Generating with Ollama `phi3:latest`…
               </p>
             </>
@@ -448,39 +482,7 @@ const ExplainableRiskSidebar: React.FC = () => {
         </div>
       )}
 
-      {/* Alerts */}
-      {alerts.length > 0 && (
-        <div
-          className="card-neu"
-          role="region"
-          aria-label={`${alerts.length} active alerts`}
-          aria-live="polite"
-        >
-          <div className="flex items-center justify-between mb-3">
-            <h3 className="heading-serif font-semibold text-sm" style={{ color: 'var(--color-slate)' }}>
-              Active Alerts
-            </h3>
-            <span
-              className="pill pill-crimson"
-              aria-label={`${alerts.length} alerts`}
-            >
-              {alerts.length}
-            </span>
-          </div>
-          <div className="max-h-64 overflow-y-auto pr-1">
-            {alerts.map((alert) => (
-              <AlertItem
-                key={alert.id}
-                rule={alert.rule}
-                severity={alert.severity}
-                message={alert.message}
-                faisCitation={alert.faisCitation}
-                onDismiss={() => dismissAlert(alert.id)}
-              />
-            ))}
-          </div>
-        </div>
-      )}
+
 
       {/* Export Button */}
       <button
@@ -505,7 +507,7 @@ const ExplainableRiskSidebar: React.FC = () => {
 
       {/* Processing time */}
       {analysisResult?.processingTimeMs && (
-        <p className="text-center text-xs" style={{ color: '#94a3b8' }}>
+        <p className="text-center text-xs" style={{ color: '#475569' }}>
           Analysis completed in{' '}
           <span className="font-mono font-semibold">
             {analysisResult.processingTimeMs < 1000

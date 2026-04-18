@@ -153,7 +153,7 @@ const MainWorkspace: React.FC = () => {
               onClick={() => setActivePanel(tab.id)}
               aria-label={`${tab.label}${showAlert ? ` — ${criticalCount} critical alerts` : ''}`}
             >
-              <span style={{ color: isActive ? 'var(--color-teal)' : '#94a3b8' }}>
+              <span style={{ color: isActive ? 'var(--color-teal)' : '#475569' }}>
                 {tab.icon}
               </span>
               <span className="hidden sm:inline">{tab.label}</span>
@@ -177,10 +177,12 @@ const MainWorkspace: React.FC = () => {
 
       {/* Divider */}
       <div
+        className="w-full neu-inset-sm"
         style={{
-          height: '1px',
-          background: 'linear-gradient(to right, transparent, var(--shadow-dark), transparent)',
+          height: '2px',
           flexShrink: 0,
+          margin: '4px 0 8px 0',
+          opacity: 0.5
         }}
         aria-hidden="true"
       />

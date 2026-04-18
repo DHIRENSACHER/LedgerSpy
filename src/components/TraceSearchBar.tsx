@@ -28,7 +28,7 @@ const TraceSearchBar: React.FC = () => {
         height="14"
         viewBox="0 0 24 24"
         fill="none"
-        stroke="#94a3b8"
+        stroke="#475569"
         strokeWidth="2"
         aria-hidden="true"
       >
@@ -48,7 +48,7 @@ const TraceSearchBar: React.FC = () => {
       {traceSearchQuery && (
         <button
           className="absolute right-3 p-0"
-          style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#94a3b8' }}
+          style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#475569' }}
           onClick={handleClear}
           aria-label="Clear search"
           type="button"

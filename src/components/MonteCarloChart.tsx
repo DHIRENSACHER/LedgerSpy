@@ -70,7 +70,7 @@ const SurvivalBadge: React.FC<{ rate: number }> = ({ rate }) => {
 
 const StatChip: React.FC<{ label: string; value: string }> = ({ label, value }) => (
   <div className="card-neu-sm flex flex-col gap-0.5" style={{ minWidth: 110 }}>
-    <p className="text-xs" style={{ color: '#94a3b8' }}>{label}</p>
+    <p className="text-xs" style={{ color: '#475569' }}>{label}</p>
     <p className="text-sm font-bold mono-data" style={{ color: 'var(--color-slate)' }}>
       {value}
     </p>
@@ -121,7 +121,7 @@ const MonteCarloChart: React.FC = () => {
   if (!mc) {
     return (
       <div className="neu-inset rounded-xl p-6 text-center">
-        <p className="text-sm" style={{ color: '#94a3b8' }}>No simulation data available.</p>
+        <p className="text-sm" style={{ color: '#475569' }}>No simulation data available.</p>
       </div>
     );
   }
@@ -285,7 +285,7 @@ const MonteCarloChart: React.FC = () => {
         </div>
       </div>
 
-      <p className="text-xs" style={{ color: '#94a3b8' }}>
+      <p className="text-xs" style={{ color: '#475569' }}>
         Simulation uses GBM with market-adjusted pooled volatility (σ_pool) derived from {mc.datasets_used} dataset(s). Each path is an independent monthly cash balance trajectory.
       </p>
     </div>

@@ -149,7 +149,7 @@ const SecurityFooter: React.FC = () => {
       </div>
 
       {/* Center: Version */}
-      <div className="hidden md:flex items-center gap-4 text-xs" style={{ color: '#94a3b8' }}>
+      <div className="hidden md:flex items-center gap-4 text-xs" style={{ color: '#475569' }}>
         <span>LedgerSpy v1.0.0</span>
         <span aria-hidden="true">·</span>
         <span>FAIS 410 · 310 · SA 500</span>
@@ -176,7 +176,7 @@ const SecurityFooter: React.FC = () => {
         {/* CSP indicator */}
         <div
           className="flex items-center gap-1 text-xs"
-          style={{ color: '#94a3b8', fontFamily: 'Courier New, monospace' }}
+          style={{ color: '#475569', fontFamily: 'Courier New, monospace' }}
           aria-label="Content Security Policy active"
           title="Content-Security-Policy: connect-src 'self' http://localhost:8000 http://127.0.0.1:8000"
         >

@@ -63,7 +63,7 @@ const MetricCard: React.FC<MetricCardProps> = ({
 
       {/* Client value — prominent */}
       <div>
-        <p className="text-xs font-medium" style={{ color: '#94a3b8', marginBottom: 2 }}>
+        <p className="text-xs font-medium" style={{ color: '#475569', marginBottom: 2 }}>
           Client
         </p>
         <p
@@ -85,13 +85,13 @@ const MetricCard: React.FC<MetricCardProps> = ({
         style={{ background: 'rgba(30,41,59,0.04)', border: '1px solid rgba(30,41,59,0.08)' }}
       >
         <div>
-          <p className="text-xs" style={{ color: '#94a3b8' }}>Industry Benchmark</p>
+          <p className="text-xs" style={{ color: '#475569' }}>Industry Benchmark</p>
           <p className="text-sm font-semibold" style={{ color: '#475569' }}>
             {benchValue}{unit}
           </p>
         </div>
         <div className="text-right">
-          <p className="text-xs" style={{ color: '#94a3b8' }}>Delta</p>
+          <p className="text-xs" style={{ color: '#475569' }}>Delta</p>
           <p
             className="text-sm font-bold mono-data"
             style={{ color: deltaRaw > 0 ? 'var(--color-crimson)' : 'var(--color-green)' }}
@@ -123,7 +123,7 @@ const BenchmarkComparisonPanel: React.FC = () => {
   if (!stats) {
     return (
       <div className="neu-inset rounded-xl p-6 text-center">
-        <p className="text-sm" style={{ color: '#94a3b8' }}>No benchmark data available.</p>
+        <p className="text-sm" style={{ color: '#475569' }}>No benchmark data available.</p>
       </div>
     );
   }
@@ -230,7 +230,7 @@ const BenchmarkComparisonPanel: React.FC = () => {
       </div>
 
       {/* FAIS attribution */}
-      <p className="text-xs text-right" style={{ color: '#94a3b8' }}>
+      <p className="text-xs text-right" style={{ color: '#475569' }}>
         Benchmark comparison per FAIS 410 §6.2 — Industry composite baseline
       </p>
     </div>

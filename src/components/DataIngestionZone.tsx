@@ -118,7 +118,7 @@ const ColumnMappingModal: React.FC<MappingModalProps> = ({ headers, onConfirm, o
                   <span style={{ color: 'var(--color-crimson)' }}> *</span>
                 )}
               </label>
-              <p className="text-xs mb-1" style={{ color: '#94a3b8' }}>
+              <p className="text-xs mb-1" style={{ color: '#475569' }}>
                 {FIELD_DESCRIPTIONS[field]}
               </p>
               <select
@@ -495,7 +495,7 @@ const DataIngestionZone: React.FC = () => {
               />
             </div>
             {pipelineProgress && pipelineProgress.totalRows > 0 && (
-              <p className="text-xs mt-1" style={{ color: '#94a3b8' }}>
+              <p className="text-xs mt-1" style={{ color: '#475569' }}>
                 {pipelineProgress.rowsProcessed.toLocaleString('en-IN')} / {pipelineProgress.totalRows.toLocaleString('en-IN')} rows
               </p>
             )}
@@ -508,7 +508,7 @@ const DataIngestionZone: React.FC = () => {
               height="28"
               viewBox="0 0 24 24"
               fill="none"
-              stroke={isDragging ? 'var(--color-teal)' : '#94a3b8'}
+              stroke={isDragging ? 'var(--color-teal)' : '#475569'}
               strokeWidth="1.5"
               aria-hidden="true"
             >
@@ -522,7 +522,7 @@ const DataIngestionZone: React.FC = () => {
                 <span style={{ color: 'var(--color-teal)', fontWeight: 700 }}>Browse</span>
               )}
             </p>
-            <p className="text-xs mt-0.5" style={{ color: '#94a3b8' }}>
+            <p className="text-xs mt-0.5" style={{ color: '#475569' }}>
               ICAI T-Account bilateral format · Columns mapped interactively
             </p>
           </div>

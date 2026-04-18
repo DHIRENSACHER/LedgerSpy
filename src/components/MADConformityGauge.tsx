@@ -40,7 +40,7 @@ function arcPath(
 
 function healthToAngle(healthPct: number): number {
   // 0% health → 180° (left), 100% health → 0° (right)
-  return 180 - (healthPct / 100) * 180;
+  return 180 - (Math.max(0, Math.min(100, healthPct)) / 100) * 180;
 }
 
 const MADConformityGauge: React.FC<Props> = ({ result }) => {
@@ -178,7 +178,7 @@ const MADConformityGauge: React.FC<Props> = ({ result }) => {
         <p className="text-xs font-semibold mt-0.5" style={{ color: conformityColor[conformity] }}>
           {conformityLabel[conformity]}
         </p>
-        <p className="text-xs" style={{ color: '#94a3b8' }}>
+        <p className="text-xs" style={{ color: '#475569' }}>
           {healthPct.toFixed(1)}% Health
         </p>
       </div>
