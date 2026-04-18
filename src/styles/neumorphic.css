@@ -1,0 +1,325 @@
+/* ============================================================
+   LedgerSpy — Neumorphic Design System
+   PRD Section 7.1 — Design Tokens & Interaction States
+   ============================================================ */
+
+:root {
+  --bg-base: #E0E5EC;
+  --shadow-light: #fdffff;
+  --shadow-dark: #c3c8cf;
+  --color-teal: #14b8a6;
+  --color-amber: #f59e0b;
+  --color-crimson: #dc2626;
+  --color-slate: #1e293b;
+  --color-green: #22c55e;
+  --color-white: #ffffff;
+  --font-heading: 'Playfair Display', Georgia, serif;
+  --font-data: 'Inter', system-ui, sans-serif;
+  --font-mono: 'Courier New', Courier, monospace;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 24px;
+}
+
+/* ── Base Reset ─────────────────────────────────────────────── */
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html, body, #root {
+  height: 100%;
+  overflow: hidden;
+}
+
+body {
+  font-family: var(--font-data);
+  background-color: var(--bg-base);
+  color: var(--color-slate);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* ── Neumorphic Elements ─────────────────────────────────────── */
+
+.neu-raised {
+  background: var(--bg-base);
+  box-shadow: 6px 6px 12px var(--shadow-dark), -6px -6px 12px var(--shadow-light);
+  border-radius: var(--radius-md);
+}
+
+.neu-raised-sm {
+  background: var(--bg-base);
+  box-shadow: 4px 4px 8px var(--shadow-dark), -4px -4px 8px var(--shadow-light);
+  border-radius: var(--radius-sm);
+}
+
+.neu-inset {
+  background: var(--bg-base);
+  box-shadow: inset 4px 4px 8px var(--shadow-dark), inset -4px -4px 8px var(--shadow-light);
+  border-radius: var(--radius-md);
+}
+
+.neu-inset-sm {
+  background: var(--bg-base);
+  box-shadow: inset 2px 2px 5px var(--shadow-dark), inset -2px -2px 5px var(--shadow-light);
+  border-radius: var(--radius-sm);
+}
+
+/* ── Buttons ─────────────────────────────────────────────────── */
+
+.btn-neu {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 10px 20px;
+  font-family: var(--font-data);
+  font-size: 0.875rem;
+  font-weight: 600;
+  border: none;
+  cursor: pointer;
+  border-radius: var(--radius-sm);
+  transition: all 0.15s ease;
+  background: var(--bg-base);
+  box-shadow: 4px 4px 8px var(--shadow-dark), -4px -4px 8px var(--shadow-light);
+  color: var(--color-slate);
+  letter-spacing: 0.03em;
+  user-select: none;
+}
+
+.btn-neu:active {
+  transform: scale(0.95);
+  box-shadow: inset 4px 4px 8px var(--shadow-dark), inset -4px -4px 8px var(--shadow-light);
+}
+
+.btn-neu:focus-visible {
+  outline: 2px solid var(--color-teal);
+  outline-offset: 2px;
+}
+
+.btn-teal {
+  background: var(--color-teal);
+  color: white;
+  box-shadow: 4px 4px 8px rgba(20, 184, 166, 0.4), -2px -2px 6px rgba(255, 255, 255, 0.6);
+}
+
+.btn-teal:active {
+  box-shadow: inset 2px 2px 6px rgba(0, 0, 0, 0.2), inset -2px -2px 4px rgba(255, 255, 255, 0.1);
+}
+
+.btn-crimson {
+  background: var(--color-crimson);
+  color: white;
+  box-shadow: 4px 4px 8px rgba(220, 38, 38, 0.4), -2px -2px 6px rgba(255, 255, 255, 0.6);
+}
+
+.btn-amber {
+  background: var(--color-amber);
+  color: white;
+  box-shadow: 4px 4px 8px rgba(245, 158, 11, 0.4), -2px -2px 6px rgba(255, 255, 255, 0.6);
+}
+
+.btn-neu:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  pointer-events: none;
+}
+
+/* ── Input Fields ────────────────────────────────────────────── */
+
+.input-neu {
+  background: var(--bg-base);
+  box-shadow: inset 2px 2px 5px var(--shadow-dark), inset -2px -2px 5px var(--shadow-light);
+  border: none;
+  border-radius: var(--radius-sm);
+  padding: 8px 12px;
+  font-family: var(--font-data);
+  font-size: 0.875rem;
+  color: var(--color-slate);
+  width: 100%;
+  outline: none;
+  transition: box-shadow 0.2s ease;
+}
+
+.input-neu:focus {
+  box-shadow: inset 3px 3px 6px var(--shadow-dark), inset -3px -3px 6px var(--shadow-light),
+    0 0 0 2px var(--color-teal);
+}
+
+.input-neu::placeholder {
+  color: #94a3b8;
+}
+
+/* ── Cards ───────────────────────────────────────────────────── */
+
+.card-neu {
+  background: var(--bg-base);
+  box-shadow: 6px 6px 12px var(--shadow-dark), -6px -6px 12px var(--shadow-light);
+  border-radius: var(--radius-lg);
+  padding: 16px;
+}
+
+.card-neu-sm {
+  background: var(--bg-base);
+  box-shadow: 4px 4px 8px var(--shadow-dark), -4px -4px 8px var(--shadow-light);
+  border-radius: var(--radius-md);
+  padding: 12px;
+}
+
+/* ── Status Pills ────────────────────────────────────────────── */
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 10px;
+  border-radius: 99px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+.pill-green {
+  background: rgba(34, 197, 94, 0.15);
+  color: #16a34a;
+  border: 1px solid rgba(34, 197, 94, 0.3);
+}
+
+.pill-amber {
+  background: rgba(245, 158, 11, 0.15);
+  color: #d97706;
+  border: 1px solid rgba(245, 158, 11, 0.3);
+}
+
+.pill-crimson {
+  background: rgba(220, 38, 38, 0.15);
+  color: #b91c1c;
+  border: 1px solid rgba(220, 38, 38, 0.3);
+}
+
+.pill-slate {
+  background: rgba(30, 41, 59, 0.1);
+  color: var(--color-slate);
+  border: 1px solid rgba(30, 41, 59, 0.2);
+}
+
+/* ── Animations ──────────────────────────────────────────────── */
+
+@keyframes pulse-green {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.5; }
+}
+
+@keyframes pulse-red {
+  0%, 100% { opacity: 1; box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.4); }
+  50% { opacity: 0.7; box-shadow: 0 0 0 6px rgba(220, 38, 38, 0); }
+}
+
+@keyframes fadeInUp {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes slideIn {
+  from { opacity: 0; transform: translateX(-10px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes shimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+
+.animate-fade-up {
+  animation: fadeInUp 0.3s ease-out;
+}
+
+.animate-slide-in {
+  animation: slideIn 0.25s ease-out;
+}
+
+/* ── Scrollbars ──────────────────────────────────────────────── */
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--bg-base);
+  box-shadow: inset 1px 1px 3px var(--shadow-dark);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--shadow-dark);
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #a0a8b4;
+}
+
+/* ── Typography ──────────────────────────────────────────────── */
+
+.heading-serif {
+  font-family: var(--font-heading);
+  color: var(--color-slate);
+  letter-spacing: -0.02em;
+}
+
+.mono-data {
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+}
+
+/* ── Loading Skeleton ────────────────────────────────────────── */
+
+.skeleton {
+  background: linear-gradient(90deg, var(--shadow-dark) 25%, var(--shadow-light) 50%, var(--shadow-dark) 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.5s infinite;
+  border-radius: var(--radius-sm);
+}
+
+/* ── Risk Color Utilities ────────────────────────────────────── */
+
+.text-risk-clean { color: var(--color-green); }
+.text-risk-review { color: var(--color-amber); }
+.text-risk-critical { color: var(--color-crimson); }
+
+.bg-risk-clean { background-color: rgba(34, 197, 94, 0.1); }
+.bg-risk-review { background-color: rgba(245, 158, 11, 0.1); }
+.bg-risk-critical { background-color: rgba(220, 38, 38, 0.1); }
+
+/* ── Focus Management ────────────────────────────────────────── */
+
+:focus-visible {
+  outline: 2px solid var(--color-teal);
+  outline-offset: 2px;
+}
+
+/* ── Panel Transitions ───────────────────────────────────────── */
+
+.panel-enter {
+  animation: fadeInUp 0.2s ease-out;
+}
+
+/* ── Progress Bar ────────────────────────────────────────────── */
+
+.progress-bar-container {
+  background: var(--bg-base);
+  box-shadow: inset 2px 2px 4px var(--shadow-dark), inset -2px -2px 4px var(--shadow-light);
+  border-radius: 99px;
+  overflow: hidden;
+  height: 8px;
+}
+
+.progress-bar-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--color-teal), #0ea5e9);
+  border-radius: 99px;
+  transition: width 0.3s ease;
+}
