@@ -365,12 +365,9 @@ const ExplainableRiskSidebar: React.FC = () => {
 
   return (
     <aside
-      className="flex flex-col gap-4 overflow-y-auto"
+      className="flex flex-col gap-[1.25rem] w-full"
       style={{
-        minWidth: '280px',
-        maxWidth: '320px',
-        height: '100%',
-        paddingRight: '4px',
+        padding: '12px 12px 20px 12px', // Allows box-shadow expansion without clipping
       }}
       aria-label="Explainable Risk Sidebar"
     >

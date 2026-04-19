@@ -54,7 +54,7 @@ const ErrorBanner: React.FC<{ message: string; stage: string; onDismiss: () => v
   </div>
 );
 
-const WarningBanner: React.FC<{ message: string }> = ({ message }) => (
+const WarningBanner: React.FC<{ message: string; onDismiss: () => void }> = ({ message, onDismiss }) => (
   <div
     className="fixed top-[70px] right-6 z-40 flex flex-col justify-center rounded-xl animate-fade-up shadow-[4px_4px_10px_rgba(245,158,11,0.15)]"
     style={{
@@ -66,20 +66,32 @@ const WarningBanner: React.FC<{ message: string }> = ({ message }) => (
     role="status"
     aria-live="polite"
   >
-    <div className="flex items-center gap-2 mb-1">
-      <svg
-        width="14"
-        height="14"
-        viewBox="0 0 24 24"
-        fill="var(--color-amber)"
-        className="flex-shrink-0"
-        aria-hidden="true"
+    <div className="flex items-center justify-between gap-2 mb-1">
+      <div className="flex items-center gap-2">
+        <svg
+          width="14"
+          height="14"
+          viewBox="0 0 24 24"
+          fill="var(--color-amber)"
+          className="flex-shrink-0"
+          aria-hidden="true"
+        >
+          <path d="M12 2L1 21h22L12 2zm0 3.5L20.5 19h-17L12 5.5zM11 10v4h2v-4h-2zm0 6v2h2v-2h-2z" />
+        </svg>
+        <p className="text-[11px] font-bold tracking-wide uppercase" style={{ color: '#b45309' }}>
+          Reconciliation Override
+        </p>
+      </div>
+      <button 
+        onClick={onDismiss}
+        className="flex-shrink-0 hover:bg-black/5 rounded-[4px] p-0.5 transition-colors cursor-pointer"
+        aria-label="Dismiss warning"
       >
-        <path d="M12 2L1 21h22L12 2zm0 3.5L20.5 19h-17L12 5.5zM11 10v4h2v-4h-2zm0 6v2h2v-2h-2z" />
-      </svg>
-      <p className="text-[11px] font-bold tracking-wide uppercase" style={{ color: '#b45309' }}>
-        Reconciliation Override
-      </p>
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#b45309" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+          <line x1="18" y1="6" x2="6" y2="18" />
+          <line x1="6" y1="6" x2="18" y2="18" />
+        </svg>
+      </button>
     </div>
     <p className="text-[10px] leading-relaxed pl-5 tracking-wide" style={{ color: '#475569' }}>
       {message}
@@ -88,6 +100,7 @@ const WarningBanner: React.FC<{ message: string }> = ({ message }) => (
 );
 
 const ForensicDashboard: React.FC = () => {
+  const [warningDismissed, setWarningDismissed] = React.useState(false);
   const {
     appPhase,
     errorMessage,
@@ -104,7 +117,12 @@ const ForensicDashboard: React.FC = () => {
     setError('', '');
   };
 
+  React.useEffect(() => {
+    setWarningDismissed(false);
+  }, [tAccount]);
+
   const showReconWarning =
+    !warningDismissed &&
     reconciliationOverride &&
     !!tAccount &&
     !tAccount.metadata.isReconciled;
@@ -131,6 +149,7 @@ const ForensicDashboard: React.FC = () => {
       {showReconWarning && (
         <WarningBanner
           message={`Analysis proceeded with an unreconciled ledger. Variance: ₹${tAccount.metadata.variance.toFixed(2)}${hygieneStats ? ` (${hygieneStats.variancePct.toFixed(4)}%)` : ''}. Treat all findings as override-stamped.`}
+          onDismiss={() => setWarningDismissed(true)}
         />
       )}
 
@@ -146,12 +165,12 @@ const ForensicDashboard: React.FC = () => {
 
       {/* Main Content Area */}
       <div
-        className="flex flex-1 overflow-hidden px-4 gap-4 pb-2"
+        className="flex flex-1 overflow-hidden px-6 pt-6 gap-6 pb-6"
         style={{ minHeight: 0 }}
       >
         {/* Left: Main Workspace */}
         <div
-          className="flex-1 card-neu overflow-hidden min-w-0"
+          className="flex-1 card-neu overflow-hidden min-w-0 relative"
           style={{ display: 'flex', flexDirection: 'column' }}
         >
           <MainWorkspace />
@@ -159,8 +178,12 @@ const ForensicDashboard: React.FC = () => {
 
         {/* Right: Risk Sidebar */}
         <div
-          className="overflow-y-auto"
-          style={{ flexShrink: 0 }}
+          className="flex-shrink-0 relative"
+          style={{
+            width: '344px',
+            overflowY: 'auto',
+            marginRight: '-12px', // pull the scrollbar to the edge while keeping padding inside
+          }}
         >
           <ExplainableRiskSidebar />
         </div>
