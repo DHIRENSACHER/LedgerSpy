@@ -247,7 +247,7 @@ const NexusRelationalMap: React.FC = () => {
 
       <div
         className="neu-inset rounded-xl overflow-hidden relative"
-        style={{ height: '300px' }}
+        style={{ height: '480px' }}
         aria-label="Force-directed entity relationship graph. Use mouse to drag nodes and scroll to zoom."
       >
         {!hasData ? (

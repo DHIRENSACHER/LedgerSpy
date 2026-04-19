@@ -366,9 +366,9 @@ const FabricationHeuristicsPanel: React.FC = () => {
     return (
       <div className="space-y-3">
         {[1, 2, 3].map((r) => (
-          <div key={r} className="card-neu-sm" style={{ minHeight: '80px' }}>
-            <div className="skeleton mb-2" style={{ width: '60%', height: '16px' }} />
-            <div className="skeleton" style={{ width: '100%', height: '40px' }} />
+          <div key={r} className="card-neu-sm" style={{ minHeight: '160px' }}>
+            <div className="skeleton mb-2" style={{ width: '60%', height: '32px' }} />
+            <div className="skeleton" style={{ width: '100%', height: '80px' }} />
             <p className="text-xs mt-2" style={{ color: '#475569' }}>
               Rule {r} — awaiting ledger data
             </p>
