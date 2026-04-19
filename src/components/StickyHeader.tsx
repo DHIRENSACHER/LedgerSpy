@@ -13,6 +13,7 @@ import {
 } from '@/lib/kaleidoscope';
 
 const RELATIONAL_RISK_MAPPING_URL = 'http://localhost:5174';
+const AI_MEMO_ASSISTANT_URL = 'http://localhost:5175';
 
 const StickyHeader: React.FC = () => {
   const { appPhase, reset, analysisResult, tAccount } = useLedgerStore();
@@ -44,6 +45,10 @@ const StickyHeader: React.FC = () => {
 
   const handleOpenRelationalRiskMapping = () => {
     window.open(RELATIONAL_RISK_MAPPING_URL, '_blank', 'noopener');
+  };
+
+  const handleOpenAiMemoAssistant = () => {
+    window.open(AI_MEMO_ASSISTANT_URL, '_blank', 'noopener');
   };
 
   return (
@@ -136,6 +141,42 @@ const StickyHeader: React.FC = () => {
             <path d="M8 6h8" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
           </svg>
           Relational Risk Mapping
+        </button>
+        <button
+          onClick={handleOpenAiMemoAssistant}
+          title="Open AI Memo Assistant"
+          aria-label="Open AI Memo Assistant"
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: '0.4rem',
+            padding: '0.35rem 0.85rem',
+            borderRadius: '6px',
+            border: '1px solid rgba(245,158,11,0.35)',
+            background: 'rgba(245,158,11,0.08)',
+            color: '#d97706',
+            fontFamily: '"JetBrains Mono", monospace',
+            fontSize: '0.68rem',
+            fontWeight: 500,
+            letterSpacing: '0.04em',
+            cursor: 'pointer',
+            transition: 'all 0.2s ease',
+            whiteSpace: 'nowrap',
+          }}
+          onMouseEnter={e => {
+            (e.currentTarget as HTMLButtonElement).style.boxShadow = '0 0 16px rgba(245,158,11,0.22)';
+          }}
+          onMouseLeave={e => {
+            (e.currentTarget as HTMLButtonElement).style.boxShadow = 'none';
+          }}
+        >
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" style={{ flexShrink: 0 }}>
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" stroke="currentColor" strokeWidth="1.8" />
+            <polyline points="14 2 14 8 20 8" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+            <line x1="8" y1="13" x2="16" y2="13" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+            <line x1="8" y1="17" x2="13" y2="17" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+          </svg>
+          AI Memo Assistant
         </button>
         <button
           onClick={handleOpenKaleidoscope}
