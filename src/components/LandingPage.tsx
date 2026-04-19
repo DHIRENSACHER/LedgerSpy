@@ -1,4 +1,5 @@
 import React from 'react';
+import iconLogo from '../assets/icon.webp';
 
 interface Props {
   onLaunch: () => void;
@@ -95,6 +96,9 @@ const LandingPage: React.FC<Props> = ({ onLaunch }) => {
           <div className="inline-flex items-center justify-center gap-2 mb-6 px-4 py-1.5 rounded-full bg-[rgba(20,184,166,0.1)] border border-[rgba(20,184,166,0.3)] text-[var(--color-teal)] text-xs font-bold tracking-widest uppercase shadow-[4px_4px_10px_var(--shadow-dark),-4px_-4px_10px_var(--shadow-light)]">
             <span className="w-2 h-2 rounded-full bg-[var(--color-teal)] animate-pulse-green"></span>
             System Ready
+          </div>
+          <div className="flex justify-center mb-6">
+            <img src={iconLogo} alt="LedgerSpy Logo" width="80" height="80" style={{ objectFit: 'contain', filter: 'drop-shadow(4px 4px 8px var(--shadow-dark)) drop-shadow(-4px -4px 8px var(--shadow-light))' }} />
           </div>
           <h1 className="text-6xl md:text-8xl font-black mb-6 tracking-tighter" style={{ fontFamily: 'var(--font-heading)', textShadow: '4px 4px 8px var(--shadow-dark), -4px -4px 8px var(--shadow-light)' }}>
             Ledger<span className="text-[var(--color-teal)]">Spy</span>

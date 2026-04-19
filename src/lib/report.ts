@@ -126,7 +126,7 @@ function buildCoverPage(doc: jsPDF, meta: ReportMeta): void {
   doc.setTextColor(255, 255, 255);
   doc.setFontSize(8);
   doc.setFont('helvetica', 'bold');
-  doc.text('✓  AIR-GAPPED SESSION CERTIFIED', 105, 68.5, { align: 'center' });
+  doc.text('AIR-GAPPED SESSION CERTIFIED', 105, 68.5, { align: 'center' });
 
   // Engagement details
   tc(doc, BRAND_SLATE);

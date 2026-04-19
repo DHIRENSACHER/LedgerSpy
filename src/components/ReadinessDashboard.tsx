@@ -194,7 +194,9 @@ const ReadinessDashboard: React.FC = () => {
         role="region"
         aria-label="Nigrini MAD Conformity Gauge"
       >
-        <MADConformityGauge result={benford} />
+        <MADConformityGauge 
+  result={benford ? { ...benford, mad: Number((benford.mad * 100).toFixed(3)) } : null} 
+/>
       </div>
 
       {/* Row Summary */}

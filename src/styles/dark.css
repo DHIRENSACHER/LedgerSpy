@@ -1,0 +1,93 @@
+.dark {
+  --bg-base: #202327;
+  --shadow-light: #2c3035;
+  --shadow-dark: #141619;
+  --color-slate: #f8fafc;
+  --color-white: #334155;
+  --color-teal: #a51d27;
+}
+
+.dark body {
+  color: var(--color-slate);
+}
+
+.dark .text-slate-800,
+.dark .text-slate-700,
+.dark .text-slate-600 {
+  color: var(--color-slate) !important;
+}
+
+.dark .text-slate-500,
+.dark .text-slate-400 {
+  color: #cbd5e1 !important;
+}
+
+/* Base switch wrapper */
+.dark-mode-switch-wrapper {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+/* Switch Container adapting to theme */
+.dark-mode-switch-container {
+  display: flex;
+  align-items: center;
+  background: var(--bg-base);
+  padding: 10px 14px;
+  border-radius: 16px;
+  box-shadow: 4px 4px 8px var(--shadow-dark), -4px -4px 8px var(--shadow-light);
+  gap: 12px;
+}
+
+.dark-mode-status-text {
+  font-size: 10px;
+  font-weight: 800;
+  font-family: var(--font-data);
+  letter-spacing: 0.5px;
+  color: var(--color-slate);
+  text-transform: uppercase;
+}
+
+.dark-mode-switch-track {
+  width: 52px;
+  height: 28px;
+  background: var(--bg-base);
+  border-radius: 14px;
+  box-shadow: inset 4px 4px 6px var(--shadow-dark), inset -4px -4px 6px var(--shadow-light);
+  position: relative;
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+
+.dark-mode-switch-thumb {
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  width: 20px;
+  height: 20px;
+  background: var(--bg-base);
+  border-radius: 10px;
+  transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+  box-shadow: 2px 2px 4px var(--shadow-dark), -2px -2px 4px var(--shadow-light);
+}
+
+.dark-mode-switch-track.on .dark-mode-switch-thumb {
+  left: 28px;
+  background: linear-gradient(145deg, #ff5e5e, #dc0000);
+  box-shadow: 0 0 12px rgba(220, 0, 0, 0.6), inset 1px 1px 3px rgba(255, 180, 180, 0.6);
+}
+
+.dark-mode-label {
+  font-size: 13px;
+  color: var(--color-slate);
+  line-height: 1.3;
+  font-family: var(--font-data);
+  opacity: 0.8;
+}
+
+.dark-mode-label strong {
+  display: block;
+  font-weight: 600;
+  opacity: 1;
+}
