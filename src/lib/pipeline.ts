@@ -51,11 +51,16 @@ function sanitizeAmount(raw: string | number | undefined | null): number {
 
 function isValidDate(dateStr: string): boolean {
   if (!dateStr) return false;
-  // Accept ISO-8601 YYYY-MM-DD or common Indian formats DD/MM/YYYY, DD-MM-YYYY
+  // Accept ISO-8601 dates, ISO datetimes, or common Indian formats DD/MM/YYYY, DD-MM-YYYY
   const iso = /^\d{4}-\d{2}-\d{2}$/;
+  const isoDateTime = /^\d{4}-\d{2}-\d{2}T/;
   const indian = /^\d{2}[\/\-]\d{2}[\/\-]\d{4}$/;
 
   if (iso.test(dateStr)) {
+    const d = new Date(dateStr);
+    return !isNaN(d.getTime());
+  }
+  if (isoDateTime.test(dateStr)) {
     const d = new Date(dateStr);
     return !isNaN(d.getTime());
   }
@@ -69,7 +74,9 @@ function isValidDate(dateStr: string): boolean {
 
 function normalizeDate(dateStr: string): string {
   const iso = /^\d{4}-\d{2}-\d{2}$/;
+  const isoDateTime = /^\d{4}-\d{2}-\d{2}T/;
   if (iso.test(dateStr)) return dateStr;
+  if (isoDateTime.test(dateStr)) return dateStr.slice(0, 10);
   // Convert DD/MM/YYYY or DD-MM-YYYY to ISO
   const parts = dateStr.split(/[\/\-]/);
   return `${parts[2]}-${parts[1].padStart(2, '0')}-${parts[0].padStart(2, '0')}`;

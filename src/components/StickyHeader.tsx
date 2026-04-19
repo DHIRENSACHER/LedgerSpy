@@ -3,13 +3,42 @@
 // PRD Section 7.3 — Component Hierarchy
 // ============================================================
 
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import TraceSearchBar from './TraceSearchBar';
 import { useLedgerStore } from '@/store/ledger';
+import {
+  clearKaleidoscopePayload,
+  syncKaleidoscopePayload,
+  KALEIDOSCOPE_URL,
+} from '@/lib/kaleidoscope';
 
 const StickyHeader: React.FC = () => {
-  const { appPhase, reset } = useLedgerStore();
+  const { appPhase, reset, analysisResult, tAccount } = useLedgerStore();
   const isReady = appPhase === 'READY';
+
+  // Pre-write payload to localStorage the moment analysis completes so the
+  // button click is instant and can never race against a large serialisation.
+  const wroteForPhase = useRef<string>('');
+  useEffect(() => {
+    if (isReady && analysisResult && tAccount && wroteForPhase.current !== 'READY') {
+      wroteForPhase.current = 'READY';
+      syncKaleidoscopePayload(analysisResult, tAccount);
+    }
+    if (!isReady) {
+      wroteForPhase.current = '';
+      clearKaleidoscopePayload();
+    }
+  }, [isReady, analysisResult, tAccount]);
+
+  const handleOpenKaleidoscope = () => {
+    if (!isReady || !analysisResult || !tAccount) {
+      // No real data — clear key so kaleidoscope uses built-in demo
+      clearKaleidoscopePayload();
+    } else {
+      syncKaleidoscopePayload(analysisResult, tAccount);
+    }
+    window.open(KALEIDOSCOPE_URL, '_blank', 'noopener');
+  };
 
   return (
     <header
@@ -64,6 +93,52 @@ const StickyHeader: React.FC = () => {
             New Ledger
           </button>
         )}
+        <button
+          onClick={handleOpenKaleidoscope}
+          title={isReady ? 'Open 3D anomaly visualization with your ledger data' : 'Open visualization with demo data'}
+          aria-label="Open Temporal Anomaly Kaleidoscope"
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: '0.4rem',
+            padding: '0.35rem 0.85rem',
+            borderRadius: '6px',
+            border: `1px solid ${isReady ? 'rgba(0,255,209,0.55)' : 'rgba(108,99,255,0.35)'}`,
+            background: isReady
+              ? 'rgba(0,255,209,0.07)'
+              : 'rgba(108,99,255,0.06)',
+            color: isReady ? 'var(--color-teal)' : '#9b95ff',
+            fontFamily: '"JetBrains Mono", monospace',
+            fontSize: '0.68rem',
+            fontWeight: 500,
+            letterSpacing: '0.04em',
+            cursor: 'pointer',
+            transition: 'all 0.2s ease',
+            boxShadow: isReady
+              ? '0 0 14px rgba(0,255,209,0.12)'
+              : 'none',
+            whiteSpace: 'nowrap',
+          }}
+          onMouseEnter={e => {
+            (e.currentTarget as HTMLButtonElement).style.boxShadow = isReady
+              ? '0 0 22px rgba(0,255,209,0.28)'
+              : '0 0 16px rgba(108,99,255,0.2)';
+          }}
+          onMouseLeave={e => {
+            (e.currentTarget as HTMLButtonElement).style.boxShadow = isReady
+              ? '0 0 14px rgba(0,255,209,0.12)'
+              : 'none';
+          }}
+        >
+          {/* Helix icon */}
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" style={{ flexShrink: 0 }}>
+            <path d="M12 2 C7 2 3 6 3 12 S7 22 12 22" stroke="currentColor" strokeWidth="1.8" fill="none" strokeLinecap="round"/>
+            <path d="M12 2 C17 2 21 6 21 12 S17 22 12 22" stroke="currentColor" strokeWidth="1.8" fill="none" strokeLinecap="round" opacity="0.5"/>
+            <circle cx="12" cy="7"  r="1.5" fill="currentColor"/>
+            <circle cx="12" cy="17" r="1.5" fill="currentColor"/>
+          </svg>
+          Kaleidoscope{isReady ? '' : ' (Demo)'}
+        </button>
         <div
           className="px-3 py-1 rounded-md text-xs font-semibold"
           style={{

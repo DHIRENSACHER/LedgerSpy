@@ -4,6 +4,7 @@
 // ============================================================
 
 import React, { useState, useCallback, useRef } from 'react';
+import Papa from 'papaparse';
 import { useLedgerStore } from '@/store/ledger';
 import type { ColumnMapping, WorkerOutMessage } from '@/types';
 
@@ -280,7 +281,7 @@ const DataIngestionZone: React.FC = () => {
   const spawnWorker = useCallback((): Worker => {
     terminateWorker();
     const worker = new Worker(
-      new URL('@/workers/etl.worker.ts', import.meta.url),
+      new URL('../workers/etl.worker.ts', import.meta.url),
       { type: 'module' }
     );
     workerRef.current = worker;
@@ -335,18 +336,25 @@ const DataIngestionZone: React.FC = () => {
 
   const startParsing = useCallback(
     (csv: string, mapping: ColumnMapping, allowReconciliationOverride = false) => {
-      setAppPhase('PROCESSING');
-      const worker = spawnWorker();
-      worker.onmessage = (e: MessageEvent<WorkerOutMessage>) =>
-        handleWorkerMessage(e, mapping);
-      worker.onerror = (e) => {
-        setError('WORKER', e.message ?? 'Worker error');
-        terminateWorker();
-      };
-      worker.postMessage({
-        type: 'PARSE_CSV',
-        payload: { csv, columnMapping: mapping, allowReconciliationOverride },
-      });
+      try {
+        setAppPhase('PROCESSING');
+        setError('', '');
+        const worker = spawnWorker();
+        worker.onmessage = (e: MessageEvent<WorkerOutMessage>) =>
+          handleWorkerMessage(e, mapping);
+        worker.onerror = (e) => {
+          setError('WORKER', e.message ?? 'Worker error');
+          terminateWorker();
+        };
+        worker.postMessage({
+          type: 'PARSE_CSV',
+          payload: { csv, columnMapping: mapping, allowReconciliationOverride },
+        });
+      } catch (err) {
+        const message = err instanceof Error ? err.message : 'Failed to start ETL worker.';
+        setError('WORKER', message);
+        setAppPhase('ERROR');
+      }
     },
     [spawnWorker, handleWorkerMessage, setAppPhase, setError, terminateWorker]
   );
@@ -362,11 +370,18 @@ const DataIngestionZone: React.FC = () => {
       const csv = e.target?.result as string;
       setRawCsv(csv);
 
-      // Extract headers via quick parse
-      const firstLine = csv.split('\n')[0];
-      const parsedHeaders = firstLine
-        .split(',')
-        .map((h) => h.trim().replace(/^["']|["']$/g, ''));
+      const preview = Papa.parse<string[]>(csv, {
+        preview: 1,
+        skipEmptyLines: true,
+      });
+      const parsedHeaders = (preview.data[0] ?? [])
+        .map((h) => String(h).trim().replace(/^["']|["']$/g, ''))
+        .filter(Boolean);
+
+      if (parsedHeaders.length === 0) {
+        setError('INGESTION', 'Unable to read CSV headers. Please verify the file format.');
+        return;
+      }
 
       setHeaders(parsedHeaders);
 
