@@ -3,13 +3,14 @@
 // PRD Section 7.3 — Component Hierarchy Root
 // ============================================================
 
-import React from 'react';
+import React, { useEffect } from 'react';
 import { useLedgerStore } from '@/store/ledger';
 import StickyHeader from './StickyHeader';
 import DataIngestionZone from './DataIngestionZone';
 import MainWorkspace from './MainWorkspace';
 import ExplainableRiskSidebar from './ExplainableRiskSidebar';
 import SecurityFooter from './SecurityFooter';
+import { clearKaleidoscopePayload, syncKaleidoscopePayload } from '@/lib/kaleidoscope';
 
 const ErrorBanner: React.FC<{ message: string; stage: string; onDismiss: () => void }> = ({
   message,
@@ -93,6 +94,7 @@ const ForensicDashboard: React.FC = () => {
     errorMessage,
     errorStage,
     reconciliationOverride,
+    analysisResult,
     tAccount,
     hygieneStats,
     setAppPhase,
@@ -108,6 +110,14 @@ const ForensicDashboard: React.FC = () => {
     reconciliationOverride &&
     !!tAccount &&
     !tAccount.metadata.isReconciled;
+
+  useEffect(() => {
+    if (appPhase === 'READY' && analysisResult && tAccount) {
+      syncKaleidoscopePayload(analysisResult, tAccount);
+      return;
+    }
+    clearKaleidoscopePayload();
+  }, [appPhase, analysisResult, tAccount]);
 
   return (
     <div

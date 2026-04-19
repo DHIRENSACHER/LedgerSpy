@@ -58,6 +58,7 @@ export const KALEIDOSCOPE_URL = '/kaleidoscope/';
 
 const MAX_TRANSACTIONS = 2500;
 const LS_SIZE_LIMIT = 4_400_000; // safely under 5 MB
+const MIN_TRANSACTIONS = 350;
 
 // ── Helpers ───────────────────────────────────────────────────
 
@@ -73,6 +74,62 @@ function normalizeVendorName(value: string): string {
 
 function isFiniteAmount(value: number): boolean {
   return Number.isFinite(value) && value >= 0;
+}
+
+function clamp01(value: number): number {
+  return Math.max(0, Math.min(1, value));
+}
+
+function sortTransactionsForPriority(a: KaleidoscopeTransaction, b: KaleidoscopeTransaction): number {
+  if (a.isFlagged !== b.isFlagged) return a.isFlagged ? -1 : 1;
+  if (a.anomalyScore !== b.anomalyScore) return b.anomalyScore - a.anomalyScore;
+  return b.amount - a.amount;
+}
+
+function sampleTransactionsForRender(
+  transactions: KaleidoscopeTransaction[],
+  limit: number,
+): KaleidoscopeTransaction[] {
+  if (transactions.length <= limit) return transactions;
+
+  const sorted = [...transactions].sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
+  const selected = new Map<string, KaleidoscopeTransaction>();
+
+  const mustKeep = [...transactions]
+    .filter(t => t.isFlagged || t.anomalyScore >= 0.78)
+    .sort(sortTransactionsForPriority);
+
+  for (const txn of mustKeep) {
+    if (selected.size >= limit) break;
+    selected.set(txn.id, txn);
+  }
+
+  const bins = Math.min(64, Math.max(12, Math.round(Math.sqrt(limit))));
+  const strideTarget = Math.max(1, Math.floor((limit - selected.size) / bins));
+
+  for (let bin = 0; bin < bins && selected.size < limit; bin++) {
+    const start = Math.floor((bin / bins) * sorted.length);
+    const end = Math.floor(((bin + 1) / bins) * sorted.length);
+    const bucket = sorted.slice(start, Math.max(start + 1, end)).sort(sortTransactionsForPriority);
+
+    let added = 0;
+    for (const txn of bucket) {
+      if (selected.size >= limit || added >= strideTarget) break;
+      if (!selected.has(txn.id)) {
+        selected.set(txn.id, txn);
+        added++;
+      }
+    }
+  }
+
+  if (selected.size < limit) {
+    for (const txn of [...transactions].sort(sortTransactionsForPriority)) {
+      if (selected.size >= limit) break;
+      if (!selected.has(txn.id)) selected.set(txn.id, txn);
+    }
+  }
+
+  return [...selected.values()].sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
 }
 
 export function isKaleidoscopePayload(value: unknown): value is KaleidoscopePayload {
@@ -110,7 +167,7 @@ export function buildKaleidoscopePayload(
   }
 
   // Build base transaction list, filter out entries with unparseable dates
-  let transactions: KaleidoscopeTransaction[] = allEntries
+  const fullTransactions: KaleidoscopeTransaction[] = allEntries
     .filter(e => isValidDate(e.date))
     .map(e => ({
       id: e.id,
@@ -119,22 +176,15 @@ export function buildKaleidoscopePayload(
       amount: isFiniteAmount(e.amount) ? e.amount : 0,
       jf: e.jf || '',
       side: e.side,
-      anomalyScore: anomalyMap.get(e.id) ?? (flaggedIds.has(e.id) ? 0.82 : 0.05),
+      anomalyScore: clamp01(anomalyMap.get(e.id) ?? (flaggedIds.has(e.id) ? 0.82 : 0.05)),
       isFlagged: flaggedIds.has(e.id),
     }));
 
-  // Cap: keep all flagged entries, then highest anomaly score
-  if (transactions.length > MAX_TRANSACTIONS) {
-    const flagged = transactions.filter(t => t.isFlagged);
-    const rest = transactions
-      .filter(t => !t.isFlagged)
-      .sort((a, b) => b.anomalyScore - a.anomalyScore);
-    transactions = [...flagged, ...rest].slice(0, MAX_TRANSACTIONS);
-  }
+  const transactions = sampleTransactionsForRender(fullTransactions, MAX_TRANSACTIONS);
 
   // Build vortex clusters from high-anomaly entries
   const vortexMap = new Map<string, KaleidoscopeTransaction[]>();
-  for (const t of transactions) {
+  for (const t of fullTransactions) {
     if (t.anomalyScore > 0.55) {
       if (!vortexMap.has(t.vendor)) vortexMap.set(t.vendor, []);
       vortexMap.get(t.vendor)!.push(t);
@@ -184,16 +234,16 @@ export function buildKaleidoscopePayload(
       };
     });
 
-  const sortedAllDates = transactions.map(t => t.date).sort();
-  const anomalies = transactions.filter(t => t.anomalyScore > 0.5);
-  const high = transactions.filter(t => t.anomalyScore > 0.75);
+  const sortedAllDates = fullTransactions.map(t => t.date).sort();
+  const anomalies = fullTransactions.filter(t => t.anomalyScore > 0.5);
+  const high = fullTransactions.filter(t => t.anomalyScore > 0.75);
   const atRisk = anomalies.reduce((s, t) => s + t.amount, 0);
 
   return {
     transactions,
     vortexes,
     metadata: {
-      totalTransactions: transactions.length,
+      totalTransactions: fullTransactions.length,
       totalAnomalies: anomalies.length,
       highSeverity: high.length,
       riskScore: analysisResult.riskScore,
@@ -210,15 +260,17 @@ export function buildKaleidoscopePayload(
 
 export function writeKaleidoscopePayload(payload: KaleidoscopePayload): boolean {
   try {
-    let json = JSON.stringify(payload);
+    let reduced = payload;
+    let json = JSON.stringify(reduced);
 
-    // If too large, reduce transaction count to fit within 5 MB limit
-    if (json.length > LS_SIZE_LIMIT) {
-      const reduced: KaleidoscopePayload = {
-        ...payload,
-        transactions: [...payload.transactions]
-          .sort((a, b) => b.anomalyScore - a.anomalyScore)
-          .slice(0, 1000),
+    while (json.length > LS_SIZE_LIMIT && reduced.transactions.length > MIN_TRANSACTIONS) {
+      const nextLimit = Math.max(
+        MIN_TRANSACTIONS,
+        Math.floor(reduced.transactions.length * 0.72),
+      );
+      reduced = {
+        ...reduced,
+        transactions: sampleTransactionsForRender(payload.transactions, nextLimit),
       };
       json = JSON.stringify(reduced);
     }

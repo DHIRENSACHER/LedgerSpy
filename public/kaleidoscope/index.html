@@ -5,6 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Temporal Anomaly Kaleidoscope — LedgerSpy</title>
 
+  <script>
+    if (window.location.protocol === 'file:') {
+      window.location.replace('./standalone.html');
+    }
+  </script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=JetBrains+Mono:wght@300;400;500;600&display=swap" rel="stylesheet">
@@ -12,13 +17,13 @@
   <script type="importmap">
   {
     "imports": {
-      "three": "/vendor/three/build/three.module.js",
-      "three/addons/": "/vendor/three/examples/jsm/"
+      "three": "../vendor/three/build/three.module.js",
+      "three/addons/": "../vendor/three/examples/jsm/"
     }
   }
   </script>
 
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.4/gsap.min.js"></script>
+  <script src="../vendor/papaparse.min.js"></script>
 
   <style>
     :root {
@@ -75,6 +80,54 @@
     #bt { font-family: 'JetBrains Mono', monospace; font-size: 0.6rem; color: var(--text-dim); text-align: left; width: 320px; line-height: 2; }
     .bl { display: block; opacity: 0; transition: opacity 0.3s ease; }
     .bl.on { opacity: 1; }
+    #gate-controls {
+      display: none;
+      width: min(520px, calc(100vw - 40px));
+      flex-direction: column;
+      gap: 0.8rem;
+      margin-top: 1.5rem;
+      align-items: center;
+    }
+    .gate-copy {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.65rem;
+      color: rgba(232,234,246,0.72);
+      line-height: 1.8;
+      text-align: center;
+    }
+    .gate-actions {
+      display: flex;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+    .gate-btn {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.64rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      padding: 0.75rem 1rem;
+      border-radius: 2px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      border: 1px solid var(--panel-edge);
+      background: rgba(255,255,255,0.03);
+      color: var(--text-primary);
+    }
+    .gate-btn:hover { border-color: rgba(0,255,209,0.5); }
+    .gate-btn-primary {
+      border-color: var(--teal-glow);
+      color: var(--teal-glow);
+      background: rgba(0,255,209,0.06);
+      box-shadow: 0 0 14px rgba(0,255,209,0.12);
+    }
+    .gate-status {
+      min-height: 1.2rem;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.58rem;
+      color: var(--amber);
+      text-align: center;
+    }
 
     /* ── CANVAS ───────────────────────────────────────── */
     #c { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: 0; }
@@ -469,6 +522,18 @@
   <div id="ls">Multi-Dimensional Transaction Intelligence</div>
   <div class="lb-wrap"><div id="lb"></div></div>
   <div id="bt"></div>
+  <div id="gate-controls">
+    <div class="gate-copy">
+      Upload a ledger CSV directly in this window. Kaleidoscope will parse it,
+      build its own render payload, and open the 3D view without relying on the main app state.
+    </div>
+    <div class="gate-actions">
+      <button class="gate-btn gate-btn-primary" id="upload-gate-btn">Upload CSV</button>
+      <button class="gate-btn" id="demo-gate-btn">Use Demo Data</button>
+    </div>
+    <div class="gate-status" id="gate-status"></div>
+    <input type="file" id="gate-upload-input" accept=".csv,text/csv" hidden>
+  </div>
 </div>
 
 <!-- MOBILE NOTICE -->
@@ -835,6 +900,145 @@ function synthData(){
   };
 }
 
+function detectColumn(headers, candidates){
+  const normalized=headers.map(h=>({raw:h, key:String(h||'').trim().toLowerCase().replace(/[\s_\-]/g,'')}));
+  for(const candidate of candidates){
+    const hit=normalized.find(h=>h.key.includes(candidate));
+    if(hit) return hit.raw;
+  }
+  return '';
+}
+
+function parseAmount(raw){
+  if(raw===undefined||raw===null||raw==='') return 0;
+  const normalized=String(raw).replace(/,/g,'').replace(/[^\d.-]/g,'');
+  const num=Number.parseFloat(normalized);
+  return Number.isFinite(num)?Math.abs(num):0;
+}
+
+function normalizeStandaloneDate(value){
+  if(!value) return '';
+  const str=String(value).trim();
+  if(!str) return '';
+  if(/^\d{4}-\d{2}-\d{2}/.test(str)) return str.slice(0,10);
+  if(/^\d{2}[/-]\d{2}[/-]\d{4}$/.test(str)){
+    const parts=str.split(/[/-]/);
+    return `${parts[2]}-${parts[1]}-${parts[0]}`;
+  }
+  const parsed=new Date(str);
+  if(Number.isNaN(parsed.getTime())) return '';
+  return parsed.toISOString().slice(0,10);
+}
+
+function percentile(sorted,value){
+  if(!sorted.length) return 0;
+  let idx=0;
+  while(idx<sorted.length && sorted[idx]<=value) idx++;
+  return idx/sorted.length;
+}
+
+function buildStandalonePayload(rows){
+  if(!rows.length) throw new Error('The uploaded CSV has no data rows.');
+  const headers=Object.keys(rows[0]||{});
+  const dateCol=detectColumn(headers,['valuedate','transactiontimestamp','date','txndate','transdate']);
+  const vendorCol=detectColumn(headers,['narration','particular','description','detail','party','name']);
+  const jfCol=detectColumn(headers,['reference','txnid','voucher','folio','journal','jf','ref']);
+  const debitCol=detectColumn(headers,['debit','withdrawal','expense','dr']);
+  const creditCol=detectColumn(headers,['credit','deposit','income','cr']);
+  if(!dateCol||!vendorCol||!debitCol||!creditCol){
+    throw new Error('Could not auto-detect the required columns. Expected date, particulars/narration, Debit, and Credit.');
+  }
+
+  const transactions=[];
+  rows.forEach((row,idx)=>{
+    const date=normalizeStandaloneDate(row[dateCol]);
+    const vendor=(String(row[vendorCol]||'Unknown').trim()||'Unknown').replace(/\s+/g,' ');
+    const jf=String(row[jfCol]||'').trim();
+    if(!date||!vendor) return;
+    const debit=parseAmount(row[debitCol]);
+    const credit=parseAmount(row[creditCol]);
+    if(debit>0){
+      transactions.push({id:`R${idx}-D`,date,vendor,amount:debit,jf,side:'Dr',anomalyScore:0,isFlagged:false});
+    }
+    if(credit>0){
+      transactions.push({id:`R${idx}-C`,date,vendor,amount:credit,jf,side:'Cr',anomalyScore:0,isFlagged:false});
+    }
+  });
+
+  if(!transactions.length) throw new Error('No debit or credit transactions could be extracted from the uploaded CSV.');
+
+  const amounts=transactions.map(t=>t.amount).filter(a=>a>0).sort((a,b)=>a-b);
+  const mean=amounts.reduce((s,a)=>s+a,0)/Math.max(1,amounts.length);
+  const variance=amounts.reduce((s,a)=>s+Math.pow(a-mean,2),0)/Math.max(1,amounts.length);
+  const stdev=Math.sqrt(variance)||1;
+  const vendorCounts=new Map();
+  const vendorSums=new Map();
+  transactions.forEach(t=>{
+    vendorCounts.set(t.vendor,(vendorCounts.get(t.vendor)||0)+1);
+    vendorSums.set(t.vendor,(vendorSums.get(t.vendor)||0)+t.amount);
+  });
+
+  transactions.forEach(t=>{
+    const z=Math.abs((t.amount-mean)/stdev);
+    const pct=percentile(amounts,t.amount);
+    const roundBias=String(Math.round(t.amount)).endsWith('00')?0.08:0;
+    const vendorBurst=(vendorCounts.get(t.vendor)||1)>=6?0.08:0;
+    const score=Math.min(0.98,0.08+Math.min(0.62,z/4.5)+(pct>0.97?0.12:0)+roundBias+vendorBurst);
+    t.anomalyScore=score;
+    t.isFlagged=score>=0.72;
+  });
+
+  const anomalies=transactions.filter(t=>t.anomalyScore>0.55);
+  const high=transactions.filter(t=>t.anomalyScore>0.75);
+  const atRisk=anomalies.reduce((s,t)=>s+t.amount,0);
+  const sortedDates=transactions.map(t=>t.date).sort();
+
+  const vortexes=Array.from(vendorCounts.entries())
+    .map(([vendor,count])=>{
+      const txns=transactions.filter(t=>t.vendor===vendor && t.anomalyScore>0.55);
+      if(txns.length<2) return null;
+      const total=txns.reduce((s,t)=>s+t.amount,0);
+      const avg=total/txns.length;
+      const baseline=(vendorSums.get(vendor)||total)/Math.max(1,count);
+      return {
+        vendorName:vendor,
+        severity:Math.max(...txns.map(t=>t.anomalyScore)),
+        transactionIds:txns.map(t=>t.id),
+        totalAmount:total,
+        avgAmount:avg,
+        baselineAmount:baseline,
+        txnCount:txns.length,
+        baselineTxnCount:Math.max(1,Math.round(count/4)),
+        patternBreaks:[
+          `Frequency: ${txns.length} transactions in concentrated anomaly window`,
+          `Value: ${(avg/Math.max(1,baseline)).toFixed(1)}× vs vendor average`,
+        ],
+        explain:`Locally generated anomaly cluster for ${vendor}. ${txns.length} transactions deviated from the uploaded ledger baseline with severity up to ${Math.max(...txns.map(t=>t.anomalyScore)).toFixed(2)}.`,
+        fais:'Standalone Kaleidoscope heuristic analysis',
+        period:`${txns.map(t=>t.date).sort()[0]} – ${txns.map(t=>t.date).sort().slice(-1)[0]}`,
+      };
+    })
+    .filter(Boolean)
+    .sort((a,b)=>b.severity-a.severity)
+    .slice(0,6);
+
+  return {
+    transactions,
+    vortexes,
+    metadata:{
+      totalTransactions:transactions.length,
+      totalAnomalies:anomalies.length,
+      highSeverity:high.length,
+      riskScore:Math.min(99,Math.round((high.length*3+anomalies.length*1.4)/Math.max(1,transactions.length)*100)),
+      amountAtRisk:atRisk,
+      analysisTimestamp:Date.now(),
+      periodStart:sortedDates[0]||'',
+      periodEnd:sortedDates[sortedDates.length-1]||'',
+      isDemo:false,
+    }
+  };
+}
+
 /* ═══════════════════════════════════════════════════════════
    DATA PROCESSOR
 ═══════════════════════════════════════════════════════════ */
@@ -910,6 +1114,8 @@ let lastInter=0;
 let scrubVal=1.0, playing=false, isDraggingScrub=false;
 let rawData=null;
 let minAnomaly=0;
+const KALEIDOSCOPE_LS_KEY='ledgerspy_kaleidoscope_data';
+let bootOverrideData=null;
 
 function showFatal(message){
   const loading=document.getElementById('loading-screen');
@@ -921,6 +1127,83 @@ function showFatal(message){
       <div id="bt" style="width:min(560px, calc(100vw - 48px)); color: var(--text-primary); line-height:1.8">${message}</div>
     `;
   }
+}
+
+function scheduleReload(){
+  if(window.__kaleidoscopeReloadScheduled) return;
+  window.__kaleidoscopeReloadScheduled=true;
+  setTimeout(()=>window.location.reload(),120);
+}
+
+function setGateStatus(message,color){
+  const el=document.getElementById('gate-status');
+  if(!el) return;
+  el.textContent=message||'';
+  el.style.color=color||'var(--amber)';
+}
+
+function showUploadGate(message='Upload a ledger CSV to render Kaleidoscope in this window.'){
+  const title=document.getElementById('lt');
+  const sub=document.getElementById('ls');
+  const barWrap=document.querySelector('.lb-wrap');
+  const log=document.getElementById('bt');
+  const controls=document.getElementById('gate-controls');
+  title.textContent='KALEIDOSCOPE DATA PORTAL';
+  sub.textContent='Standalone Upload Utility';
+  sub.classList.add('show');
+  if(barWrap) barWrap.style.display='none';
+  if(log) log.innerHTML='';
+  if(controls) controls.style.display='flex';
+  setGateStatus(message,'var(--text-dim)');
+}
+
+function launchStandaloneRender(data){
+  bootOverrideData=data;
+  try{
+    localStorage.setItem(KALEIDOSCOPE_LS_KEY, JSON.stringify(data));
+  }catch(err){
+    console.warn('Failed to cache standalone kaleidoscope payload:', err);
+  }
+  const controls=document.getElementById('gate-controls');
+  const barWrap=document.querySelector('.lb-wrap');
+  if(controls) controls.style.display='none';
+  if(barWrap) barWrap.style.display='';
+  document.getElementById('lt').textContent='';
+  document.getElementById('ls').classList.remove('show');
+  document.getElementById('bt').innerHTML='';
+  bootSequence(()=>{ try{ main(bootOverrideData); }catch(err){ console.error('Kaleidoscope boot failed:', err); showFatal((err && err.message) ? err.message : 'Unknown startup error.'); } });
+}
+
+function initStandaloneUpload(){
+  const input=document.getElementById('gate-upload-input');
+  const uploadBtn=document.getElementById('upload-gate-btn');
+  const demoBtn=document.getElementById('demo-gate-btn');
+  if(uploadBtn) uploadBtn.addEventListener('click',()=>input.click());
+  if(demoBtn) demoBtn.addEventListener('click',()=>launchStandaloneRender(synthData()));
+  if(input) input.addEventListener('change',(ev)=>{
+    const file=ev.target.files && ev.target.files[0];
+    ev.target.value='';
+    if(!file) return;
+    setGateStatus(`Parsing ${file.name}...`,'var(--teal-glow)');
+    Papa.parse(file,{
+      header:true,
+      skipEmptyLines:true,
+      complete:(results)=>{
+        try{
+          const payload=buildStandalonePayload(results.data||[]);
+          setGateStatus(`Loaded ${payload.metadata.totalTransactions.toLocaleString()} transactions from ${file.name}`,'var(--teal-glow)');
+          launchStandaloneRender(payload);
+        }catch(err){
+          console.error('Standalone Kaleidoscope parse failed:', err);
+          setGateStatus((err && err.message) ? err.message : 'Failed to parse the uploaded CSV.','var(--crimson)');
+        }
+      },
+      error:(err)=>{
+        console.error('PapaParse failed:', err);
+        setGateStatus(err && err.message ? err.message : 'CSV parsing failed.','var(--crimson)');
+      }
+    });
+  });
 }
 
 /* ═══════════════════════════════════════════════════════════
@@ -1688,15 +1971,19 @@ function revealPanels(){
 /* ═══════════════════════════════════════════════════════════
    MAIN ENTRY
 ═══════════════════════════════════════════════════════════ */
-function main(){
+function main(forcedData){
   // Load data
   let data;
   try {
-    const stored=localStorage.getItem('ledgerspy_kaleidoscope_data');
-    if(stored){
-      data=JSON.parse(stored);
-      if(!data.transactions||!data.vortexes) throw new Error('bad');
-    } else throw new Error('no data');
+    if(forcedData){
+      data=forcedData;
+    } else {
+      const stored=localStorage.getItem(KALEIDOSCOPE_LS_KEY);
+      if(stored){
+        data=JSON.parse(stored);
+        if(!data.transactions||!data.vortexes) throw new Error('bad');
+      } else throw new Error('no data');
+    }
   } catch(e){
     data=synthData();
     document.getElementById('demo-badge').style.display='block';
@@ -1741,15 +2028,31 @@ function main(){
   }
 }
 
-// Boot
-bootSequence(()=>{
-  try{
-    main();
-  }catch(err){
-    console.error('Kaleidoscope boot failed:', err);
-    showFatal((err && err.message) ? err.message : 'Unknown startup error.');
-  }
+window.addEventListener('storage',(ev)=>{
+  if(ev.key===KALEIDOSCOPE_LS_KEY) scheduleReload();
 });
+
+initStandaloneUpload();
+
+// Boot
+try{
+  const stored=localStorage.getItem(KALEIDOSCOPE_LS_KEY);
+  if(stored){
+    bootSequence(()=>{
+      try{
+        main();
+      }catch(err){
+        console.error('Kaleidoscope boot failed:', err);
+        showFatal((err && err.message) ? err.message : 'Unknown startup error.');
+      }
+    });
+  } else {
+    showUploadGate();
+  }
+}catch(err){
+  console.error('Kaleidoscope entry failed:', err);
+  showUploadGate('Storage is unavailable. You can still upload a CSV directly in this window.');
+}
 </script>
 </body>
 </html>

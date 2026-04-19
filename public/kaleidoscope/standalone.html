@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Kaleidoscope Standalone Utility</title>
+  <script src="../vendor/papaparse.min.js"></script>
+  <style>
+    :root {
+      --bg: #050816;
+      --panel: rgba(10, 15, 36, 0.88);
+      --edge: rgba(0, 255, 209, 0.2);
+      --teal: #00ffd1;
+      --amber: #ffb800;
+      --crimson: #ff426e;
+      --text: #edf2ff;
+      --muted: #7d88b8;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; width: 100%; height: 100%; background: radial-gradient(circle at top, #10162d, var(--bg) 58%); color: var(--text); font-family: Consolas, "Courier New", monospace; }
+    body { display: grid; grid-template-columns: 320px 1fr; }
+    .side {
+      padding: 18px;
+      border-right: 1px solid rgba(255,255,255,0.05);
+      background: linear-gradient(180deg, rgba(10,15,36,0.95), rgba(5,8,22,0.95));
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--edge);
+      padding: 14px;
+      margin-bottom: 14px;
+    }
+    h1 {
+      margin: 0 0 8px;
+      font-size: 18px;
+      letter-spacing: 0.08em;
+      color: var(--teal);
+    }
+    .muted { color: var(--muted); line-height: 1.7; font-size: 12px; }
+    .btn, label.btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      margin-top: 10px;
+      padding: 10px 12px;
+      border: 1px solid var(--edge);
+      background: rgba(255,255,255,0.03);
+      color: var(--text);
+      cursor: pointer;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      font-size: 11px;
+      text-decoration: none;
+    }
+    .btn.primary { color: var(--teal); border-color: rgba(0,255,209,0.45); background: rgba(0,255,209,0.06); }
+    .status { min-height: 34px; font-size: 12px; color: var(--amber); line-height: 1.6; }
+    .metric { display: flex; justify-content: space-between; gap: 10px; padding: 7px 0; border-bottom: 1px solid rgba(255,255,255,0.04); font-size: 12px; }
+    .metric:last-child { border-bottom: 0; }
+    .metric span:last-child { color: var(--teal); }
+    .stage {
+      position: relative;
+      overflow: hidden;
+    }
+    #scene {
+      width: 100%;
+      height: 100%;
+      display: block;
+      background: radial-gradient(circle at center, rgba(0, 255, 209, 0.05), transparent 28%), linear-gradient(180deg, rgba(14,20,44,0.6), rgba(3,6,17,0.95));
+    }
+    .hud {
+      position: absolute;
+      top: 16px;
+      right: 16px;
+      width: 280px;
+      background: rgba(6, 10, 24, 0.8);
+      border: 1px solid rgba(0,255,209,0.18);
+      padding: 12px;
+      backdrop-filter: blur(10px);
+    }
+    .hud-title { font-size: 11px; text-transform: uppercase; letter-spacing: 0.14em; color: var(--muted); margin-bottom: 10px; }
+    .legend { display: flex; gap: 12px; font-size: 11px; color: var(--muted); margin-top: 10px; }
+    .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; margin-right: 6px; }
+    input[type=file] { display: none; }
+    @media (max-width: 900px) {
+      body { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
+      .side { border-right: 0; border-bottom: 1px solid rgba(255,255,255,0.05); }
+      .hud { width: calc(100% - 32px); }
+    }
+  </style>
+</head>
+<body>
+  <aside class="side">
+    <div class="card">
+      <h1>Kaleidoscope Utility</h1>
+      <div class="muted">
+        This standalone page works directly from the HTML. Upload a CSV here and it will render a local anomaly map without depending on the React app or WebGL modules.
+      </div>
+      <label class="btn primary" for="file-input">Upload CSV</label>
+      <input id="file-input" type="file" accept=".csv,text/csv">
+      <button class="btn" id="demo-btn">Use Demo Data</button>
+      <div class="status" id="status">Waiting for CSV upload.</div>
+    </div>
+    <div class="card">
+      <div class="metric"><span>Total Transactions</span><span id="m-total">0</span></div>
+      <div class="metric"><span>Anomalies</span><span id="m-anom">0</span></div>
+      <div class="metric"><span>High Severity</span><span id="m-high">0</span></div>
+      <div class="metric"><span>Amount At Risk</span><span id="m-risk">0</span></div>
+      <div class="metric"><span>Risk Score</span><span id="m-score">0</span></div>
+    </div>
+    <div class="card muted">
+      Mapping priority:
+      <br>date: <code>valueDate</code>, <code>transactionTimestamp</code>, <code>date</code>
+      <br>vendor: <code>narration</code>, <code>particulars</code>, <code>description</code>
+      <br>amounts: <code>Debit</code> and <code>Credit</code>
+    </div>
+  </aside>
+
+  <main class="stage">
+    <canvas id="scene"></canvas>
+    <div class="hud">
+      <div class="hud-title">Temporal Density Map</div>
+      <div class="muted" id="hud-copy">Upload data to begin rendering.</div>
+      <div class="legend">
+        <span><i class="dot" style="background:#00ffd1"></i>Normal</span>
+        <span><i class="dot" style="background:#ffb800"></i>Elevated</span>
+        <span><i class="dot" style="background:#ff426e"></i>High</span>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    const canvas = document.getElementById('scene');
+    const ctx = canvas.getContext('2d');
+    const statusEl = document.getElementById('status');
+    const hudCopy = document.getElementById('hud-copy');
+    const metrics = {
+      total: document.getElementById('m-total'),
+      anom: document.getElementById('m-anom'),
+      high: document.getElementById('m-high'),
+      risk: document.getElementById('m-risk'),
+      score: document.getElementById('m-score'),
+    };
+
+    let points = [];
+    let animationTime = 0;
+
+    function resize() {
+      canvas.width = canvas.clientWidth * Math.min(window.devicePixelRatio || 1, 2);
+      canvas.height = canvas.clientHeight * Math.min(window.devicePixelRatio || 1, 2);
+    }
+
+    function setStatus(message, color) {
+      statusEl.textContent = message;
+      statusEl.style.color = color || '#ffb800';
+    }
+
+    function detectColumn(headers, candidates) {
+      const norm = headers.map(h => ({ raw: h, key: String(h || '').trim().toLowerCase().replace(/[\s_\-]/g, '') }));
+      for (const candidate of candidates) {
+        const hit = norm.find(h => h.key.includes(candidate));
+        if (hit) return hit.raw;
+      }
+      return '';
+    }
+
+    function parseAmount(value) {
+      if (value === undefined || value === null || value === '') return 0;
+      const cleaned = String(value).replace(/,/g, '').replace(/[^\d.-]/g, '');
+      const num = Number.parseFloat(cleaned);
+      return Number.isFinite(num) ? Math.abs(num) : 0;
+    }
+
+    function normalizeDate(value) {
+      if (!value) return '';
+      const str = String(value).trim();
+      if (/^\d{4}-\d{2}-\d{2}/.test(str)) return str.slice(0, 10);
+      if (/^\d{2}[/-]\d{2}[/-]\d{4}$/.test(str)) {
+        const p = str.split(/[/-]/);
+        return `${p[2]}-${p[1]}-${p[0]}`;
+      }
+      const date = new Date(str);
+      return Number.isNaN(date.getTime()) ? '' : date.toISOString().slice(0, 10);
+    }
+
+    function percentile(sorted, value) {
+      let i = 0;
+      while (i < sorted.length && sorted[i] <= value) i++;
+      return sorted.length ? i / sorted.length : 0;
+    }
+
+    function buildModel(rows) {
+      if (!rows.length) throw new Error('CSV has no data rows.');
+      const headers = Object.keys(rows[0] || {});
+      const dateCol = detectColumn(headers, ['valuedate', 'transactiontimestamp', 'date', 'txndate']);
+      const vendorCol = detectColumn(headers, ['narration', 'particular', 'description', 'detail', 'party', 'name']);
+      const debitCol = detectColumn(headers, ['debit', 'withdrawal', 'expense', 'dr']);
+      const creditCol = detectColumn(headers, ['credit', 'deposit', 'income', 'cr']);
+      const jfCol = detectColumn(headers, ['reference', 'txnid', 'voucher', 'folio', 'journal', 'jf']);
+      if (!dateCol || !vendorCol || !debitCol || !creditCol) {
+        throw new Error('Could not auto-detect required columns.');
+      }
+
+      const txns = [];
+      rows.forEach((row, idx) => {
+        const date = normalizeDate(row[dateCol]);
+        const vendor = String(row[vendorCol] || '').trim() || 'Unknown';
+        const jf = String(row[jfCol] || '').trim();
+        const debit = parseAmount(row[debitCol]);
+        const credit = parseAmount(row[creditCol]);
+        if (!date) return;
+        if (debit > 0) txns.push({ id: `${idx}-D`, date, vendor, jf, amount: debit, side: 'Dr' });
+        if (credit > 0) txns.push({ id: `${idx}-C`, date, vendor, jf, amount: credit, side: 'Cr' });
+      });
+      if (!txns.length) throw new Error('No debit/credit transactions found.');
+
+      const amounts = txns.map(t => t.amount).sort((a, b) => a - b);
+      const mean = amounts.reduce((s, a) => s + a, 0) / amounts.length;
+      const variance = amounts.reduce((s, a) => s + Math.pow(a - mean, 2), 0) / amounts.length;
+      const stdev = Math.sqrt(variance) || 1;
+      const vendorCount = new Map();
+      txns.forEach(t => vendorCount.set(t.vendor, (vendorCount.get(t.vendor) || 0) + 1));
+
+      txns.forEach(t => {
+        const z = Math.abs((t.amount - mean) / stdev);
+        const pct = percentile(amounts, t.amount);
+        const roundBias = String(Math.round(t.amount)).endsWith('00') ? 0.08 : 0;
+        const burstBias = (vendorCount.get(t.vendor) || 0) >= 6 ? 0.08 : 0;
+        t.score = Math.min(0.98, 0.08 + Math.min(0.62, z / 4.5) + (pct > 0.97 ? 0.12 : 0) + roundBias + burstBias);
+      });
+
+      const dates = txns.map(t => new Date(t.date).getTime()).sort((a, b) => a - b);
+      const minDate = dates[0];
+      const maxDate = dates[dates.length - 1];
+      const dateRange = Math.max(1, maxDate - minDate);
+      const maxAmount = Math.max(...txns.map(t => t.amount), 1);
+
+      points = txns.map((t, idx) => {
+        const nt = (new Date(t.date).getTime() - minDate) / dateRange;
+        const radius = 80 + (t.score * 150) + (Math.log10(Math.max(1, t.amount)) * 12);
+        const angle = nt * Math.PI * 10 + idx * 0.015;
+        return {
+          ...t,
+          nt,
+          radius,
+          angle,
+          depth: (t.amount / maxAmount),
+          size: 1.5 + t.score * 5 + Math.log10(Math.max(1, t.amount)) * 0.6,
+        };
+      });
+
+      const anomalies = txns.filter(t => t.score > 0.55);
+      const high = txns.filter(t => t.score > 0.75);
+      const atRisk = anomalies.reduce((s, t) => s + t.amount, 0);
+      const riskScore = Math.min(99, Math.round((high.length * 3 + anomalies.length * 1.5) / Math.max(1, txns.length) * 100));
+
+      metrics.total.textContent = txns.length.toLocaleString();
+      metrics.anom.textContent = anomalies.length.toLocaleString();
+      metrics.high.textContent = high.length.toLocaleString();
+      metrics.risk.textContent = atRisk.toLocaleString(undefined, { maximumFractionDigits: 0 });
+      metrics.score.textContent = riskScore.toString();
+      hudCopy.textContent = `Rendered ${txns.length.toLocaleString()} transactions from uploaded CSV.`;
+      setStatus(`Loaded ${txns.length.toLocaleString()} transactions.`, '#00ffd1');
+    }
+
+    function draw() {
+      animationTime += 0.008;
+      const w = canvas.width;
+      const h = canvas.height;
+      ctx.clearRect(0, 0, w, h);
+      const cx = w * 0.5;
+      const cy = h * 0.52;
+
+      for (let i = 0; i < 8; i++) {
+        ctx.beginPath();
+        ctx.strokeStyle = `rgba(0,255,209,${0.04 - i * 0.004})`;
+        ctx.arc(cx, cy, 80 + i * 55, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      points.forEach((p, idx) => {
+        const angle = p.angle + animationTime * (0.25 + p.score * 0.8);
+        const x = cx + Math.cos(angle) * p.radius;
+        const y = cy + Math.sin(angle) * (p.radius * 0.34) - (p.nt - 0.5) * (h * 0.65);
+        const alpha = 0.25 + p.score * 0.75;
+        const color = p.score > 0.75 ? [255, 66, 110] : p.score > 0.55 ? [255, 184, 0] : [0, 255, 209];
+        ctx.beginPath();
+        ctx.fillStyle = `rgba(${color[0]},${color[1]},${color[2]},${alpha})`;
+        ctx.arc(x, y, p.size, 0, Math.PI * 2);
+        ctx.fill();
+        if (idx % 9 === 0 && p.score > 0.55) {
+          ctx.beginPath();
+          ctx.strokeStyle = `rgba(${color[0]},${color[1]},${color[2]},0.08)`;
+          ctx.arc(x, y, p.size * 3.2, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+      });
+
+      requestAnimationFrame(draw);
+    }
+
+    function loadDemo() {
+      const rows = [];
+      for (let i = 0; i < 900; i++) {
+        const date = new Date(2024, 0, 1 + (i % 180)).toISOString().slice(0, 10);
+        rows.push({
+          valueDate: date,
+          narration: i % 12 === 0 ? 'Apex Consulting' : i % 9 === 0 ? 'Quantum Analytics' : 'Routine Vendor',
+          Debit: i % 2 ? (500 + Math.random() * 3000).toFixed(2) : '0',
+          Credit: i % 2 ? '0' : (400 + Math.random() * 2200).toFixed(2),
+          reference: `REF-${i + 1}`,
+        });
+      }
+      buildModel(rows);
+    }
+
+    document.getElementById('demo-btn').addEventListener('click', loadDemo);
+    document.getElementById('file-input').addEventListener('change', (ev) => {
+      const file = ev.target.files && ev.target.files[0];
+      ev.target.value = '';
+      if (!file) return;
+      setStatus(`Parsing ${file.name}...`, '#00ffd1');
+      Papa.parse(file, {
+        header: true,
+        skipEmptyLines: true,
+        complete: (result) => {
+          try {
+            buildModel(result.data || []);
+          } catch (err) {
+            setStatus(err && err.message ? err.message : 'Failed to parse CSV.', '#ff426e');
+          }
+        },
+        error: (err) => setStatus(err && err.message ? err.message : 'CSV parsing failed.', '#ff426e'),
+      });
+    });
+
+    window.addEventListener('resize', resize);
+    resize();
+    draw();
+  </script>
+</body>
+</html>
