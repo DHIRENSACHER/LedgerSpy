@@ -33,73 +33,99 @@ interface CircularGaugeProps {
   bgSize?: number;
 }
 
-const CircularGauge: React.FC<CircularGaugeProps> = ({ score, size = 100, bgSize }) => {
-  const outerSize = bgSize || size + 40;
-  const radius = (size - 28) / 2;
+const CircularGauge: React.FC<CircularGaugeProps> = ({ score, size = 150 }) => {
+  // We use the same size for the whole component, ignoring bgSize for the unified 3D layout.
+  const outerSize = size;
+  const trackSize = size * 0.9;
+  const strokeWidth = size * 0.07;
+  const radius = (trackSize / 2) - (strokeWidth / 2);
+  const centerSize = trackSize - (strokeWidth * 3);
+  
   const circumference = 2 * Math.PI * radius;
-  const activeLength = Math.max(0.1, score / 100) * circumference;
+  const activeLength = Math.max(0.001, score / 100) * circumference;
 
   const color =
     score >= 71 ? '#dc2626' : score >= 41 ? '#f59e0b' : score > 0 ? '#14b8a6' : '#22c55e';
 
   const label =
-    score >= 71 ? 'HIGH RISK' : score >= 41 ? 'ELEVATED' : score > 0 ? 'LOW-MOD' : 'CLEAN';
+    score >= 71 ? 'CRITICAL' : score >= 41 ? 'ELEVATED' : score > 0 ? 'LOW-MOD' : 'CLEAN';
 
   return (
     <div
-      className="relative flex items-center justify-center neu-inset rounded-full shadow-[inset_4px_4px_10px_rgba(0,0,0,0.06),_inset_-4px_-4px_10px_rgba(255,255,255,1)]"
-      style={{ width: outerSize, height: outerSize, background: 'var(--bg-base)' }}
+      className="relative flex items-center justify-center rounded-full transition-all duration-300"
+      style={{ 
+        width: outerSize, 
+        height: outerSize, 
+        background: 'var(--bg-base)',
+        boxShadow: '8px 8px 16px var(--shadow-dark), -8px -8px 16px var(--shadow-light)'
+      }}
       role="img"
       aria-label={`Risk Score: ${score}/100 — ${label}`}
     >
+      {/* Sunken Track */}
       <div 
-        className="absolute flex items-center justify-center rounded-full neu-raised shadow-[8px_8px_16px_var(--shadow-dark),_-8px_-8px_16px_var(--shadow-light)]" 
-        style={{ width: size, height: size }} 
+        className="absolute flex items-center justify-center rounded-full"
+        style={{ 
+          width: trackSize, 
+          height: trackSize,
+          background: 'var(--bg-base)',
+          boxShadow: 'inset 6px 6px 12px var(--shadow-dark), inset -6px -6px 12px var(--shadow-light)'
+        }}
       >
-        <svg width={size} height={size} aria-hidden="true" className="absolute z-10 w-full h-full rotate-[-90deg]">
-          {/* Background track */}
-          <circle
-            cx={size / 2}
-            cy={size / 2}
-            r={radius}
-            fill="none"
-            stroke="rgba(195, 200, 207, 0.4)"
-            strokeWidth="10"
-            style={{ filter: 'drop-shadow(inset 1px 1px 2px rgba(0,0,0,0.1))' }}
-          />
+        <svg 
+          width={trackSize} 
+          height={trackSize} 
+          aria-hidden="true" 
+          className="absolute z-10 rotate-[-90deg]"
+        >
+          {/* We don't need a background track circle because the sunken inset handles the visual track */}
           {/* Score arc */}
           <circle
-            cx={size / 2}
-            cy={size / 2}
+            cx={trackSize / 2}
+            cy={trackSize / 2}
             r={radius}
             fill="none"
             stroke={color}
-            strokeWidth="10"
+            strokeWidth={strokeWidth}
             strokeDasharray={circumference}
             strokeDashoffset={circumference - activeLength}
             strokeLinecap="round"
             style={{ 
               transition: 'stroke-dashoffset 1.2s cubic-bezier(0.34, 1.56, 0.64, 1), stroke 0.4s ease',
-              filter: `drop-shadow(2px 4px 6px ${color}66)`
             }}
           />
         </svg>
 
-        {/* Score text inner ring */}
-        <div className="absolute text-center z-20 flex flex-col items-center justify-center rounded-full neu-inset-sm" style={{ width: size - 36, height: size - 36, background: 'var(--bg-base)'}}>
+        {/* Raised Center */}
+        <div 
+          className="absolute text-center z-20 flex flex-col items-center justify-center rounded-full" 
+          style={{ 
+            width: centerSize, 
+            height: centerSize, 
+            background: 'var(--bg-base)',
+            boxShadow: '6px 6px 12px var(--shadow-dark), -6px -6px 12px var(--shadow-light)'
+          }}
+        >
           <p
             className="font-bold leading-none tracking-tighter"
             style={{
-              fontSize: '2.5rem',
+              fontSize: `${size * 0.28}px`,
               color: 'var(--color-slate)',
-              fontFamily: 'var(--font-heading)',
-              textShadow: `0 2px 4px rgba(0,0,0,0.1)`
+              fontFamily: 'Inter, system-ui, sans-serif'
             }}
             aria-hidden="true"
           >
             {score}
           </p>
-          <p className="text-[11px] font-black mt-1 uppercase" style={{ color: color, letterSpacing: '0.1em' }} aria-hidden="true">
+          <p 
+            className="font-black mt-1 uppercase" 
+            style={{ 
+              color: '#64748b', 
+              fontSize: `${size * 0.085}px`,
+              letterSpacing: '0.05em' 
+            }} 
+            aria-hidden="true"
+          >
             {label}
           </p>
         </div>
@@ -172,7 +198,8 @@ interface AlertItemProps {
   onDismiss: () => void;
 }
 
-const AlertItem: React.FC<AlertItemProps> = ({
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+export const AlertItem: React.FC<AlertItemProps> = ({
   rule,
   severity,
   message,
@@ -260,12 +287,13 @@ const AlertItem: React.FC<AlertItemProps> = ({
 // ── Main Sidebar ──────────────────────────────────────────────
 
 const ExplainableRiskSidebar: React.FC = () => {
+  const [warningDismissed, setWarningDismissed] = useState(false);
   const {
     analysisResult,
     tAccount,
     hygieneStats,
     appPhase,
-    dismissAlert,
+    reconciliationOverride,
   } = useLedgerStore();
 
   const riskScore = analysisResult?.riskScore ?? 0;
@@ -283,6 +311,16 @@ const ExplainableRiskSidebar: React.FC = () => {
         { label: 'Relational', value: factors.relational, color: '#dc2626', weight: '30%' },
       ] as const)
     : null;
+
+  useEffect(() => {
+    setWarningDismissed(false);
+  }, [tAccount]);
+
+  const showReconWarning =
+    !warningDismissed &&
+    reconciliationOverride &&
+    !!tAccount &&
+    !tAccount.metadata.isReconciled;
 
   const handleExportReport = () => {
     if (!tAccount || !analysisResult || !hygieneStats) return;
@@ -372,23 +410,79 @@ const ExplainableRiskSidebar: React.FC = () => {
       }}
       aria-label="Explainable Risk Sidebar"
     >
-      {/* Alerts Banner */}
-      {alerts.length > 0 && (
-        <div
-          className="card-neu"
-          role="region"
-          aria-label="Critical Status Banner"
-          style={{ background: '#dc262615', border: '1px solid #dc262630' }}
-        >
-          <div className="flex items-center gap-2 mb-2">
-             <span className="font-bold text-sm" style={{ color: '#dc2626' }}>Critical Status</span>
-             <span className="pill pill-crimson text-[10px] py-0">{alerts.length} Alerts</span>
+      {/* Alerts Banner System */}
+      <div className="flex flex-col relative w-full isolate" role="region" aria-label="Risk and Override Alerts">
+        
+        {/* Reconciliation Override Banner (Overlapping) */}
+        {showReconWarning && tAccount && (
+          <div
+            className="flex flex-col relative z-20 w-full p-4 rounded-[12px] transition-all"
+            style={{
+              background: 'var(--bg-base)',
+              boxShadow: '4px 4px 12px var(--shadow-dark), -4px -4px 12px var(--shadow-light)',
+              border: '1px solid rgba(245, 158, 11, 0.3)',
+            }}
+          >
+            <div className="flex items-center justify-between gap-2 mb-2.5">
+              <div className="flex items-center gap-2">
+                <svg
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  className="flex-shrink-0"
+                  aria-hidden="true"
+                  style={{ color: '#d97706' }}
+                >
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                </svg>
+                <p className="text-[12px] font-bold tracking-wide uppercase" style={{ color: '#b45309' }}>
+                  Reconciliation Override
+                </p>
+              </div>
+              <button 
+                onClick={() => setWarningDismissed(true)}
+                className="flex-shrink-0 hover:bg-black/5 rounded-[4px] p-0.5 transition-colors cursor-pointer"
+                aria-label="Dismiss warning"
+              >
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#b45309" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                  <line x1="18" y1="6" x2="6" y2="18" />
+                  <line x1="6" y1="6" x2="18" y2="18" />
+                </svg>
+              </button>
+            </div>
+            <p className="text-xs leading-relaxed" style={{ color: '#475569' }}>
+              Analysis proceeded with an unreconciled ledger.<br/>
+              Variance: ₹{tAccount.metadata.variance.toFixed(2)}{hygieneStats ? ` (${hygieneStats.variancePct.toFixed(4)}%)` : ''}. Treat all findings as override-stamped.
+            </p>
           </div>
-          <p className="text-xs leading-relaxed" style={{ color: '#475569' }}>
-             Multiple risk rules triggered. Please export the FAIS report for the full audit trail.
-          </p>
-        </div>
-      )}
+        )}
+
+        {/* Multiple Risk Rules Banner (Underneath) */}
+        {alerts.length > 0 && (
+          <div
+            className={`relative z-10 w-full p-4 rounded-[12px] transition-all`}
+            style={{ 
+              background: '#dc262615', 
+              border: '1px solid #dc262630',
+              marginTop: showReconWarning ? '-12px' : '0',
+              paddingTop: showReconWarning ? '24px' : '16px',
+            }}
+          >
+            {!showReconWarning && (
+              <div className="flex items-center gap-2 mb-2">
+                <span className="font-bold text-sm" style={{ color: '#dc2626' }}>Critical Status</span>
+                <span className="pill pill-crimson text-[10px] py-0">{alerts.length} Alerts</span>
+              </div>
+            )}
+            <p className="text-[13px] font-medium leading-relaxed" style={{ color: 'var(--color-slate)' }}>
+               Multiple risk rules triggered. Please export the FAIS report for the full audit trail.
+            </p>
+          </div>
+        )}
+      </div>
 
       {/* Risk Score Gauge */}
       <div className="card-neu flex flex-col items-center py-6">
@@ -396,7 +490,7 @@ const ExplainableRiskSidebar: React.FC = () => {
           Composite Risk Score
         </h2>
         <div className="relative mb-4">
-          <CircularGauge bgSize={180} score={riskScore} size={150} />
+          <CircularGauge bgSize={180} score={riskScore} size={180} />
         </div>
         <div className="neu-inset-sm mt-5 py-2 px-4 rounded-xl w-full text-center">
           <p className="text-[11px] uppercase tracking-widest font-bold" style={{ color: '#64748b' }}>
