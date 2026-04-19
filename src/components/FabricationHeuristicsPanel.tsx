@@ -212,11 +212,11 @@ const Rule2Card: React.FC<{ result: FabricationResult }> = ({ result }) => {
       {trailingDigits.distribution.length > 0 && (
         <div
           className="neu-inset p-2 rounded-xl"
-          style={{ height: '100px' }}
+          style={{ height: '140px' }} // Increased height to make room for thicker bars vertically
           aria-label="Trailing digit frequency distribution chart"
         >
           <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={chartData} margin={{ top: 2, right: 4, left: -28, bottom: 0 }}>
+            <BarChart data={chartData} margin={{ top: 8, right: 8, left: -28, bottom: 4 }}>
               <XAxis
                 dataKey="digit"
                 tick={{ fontSize: 8, fill: '#475569' }}
@@ -224,7 +224,11 @@ const Rule2Card: React.FC<{ result: FabricationResult }> = ({ result }) => {
                 axisLine={false}
                 tickLine={false}
               />
-              <YAxis tick={{ fontSize: 8, fill: '#475569' }} axisLine={false} tickLine={false} />
+              <YAxis 
+                tick={{ fontSize: 8, fill: '#475569' }} 
+                axisLine={false} 
+                tickLine={false} 
+              />
               <ReferenceLine y={1.0} stroke="#64748b" strokeDasharray="3 3" strokeWidth={1} />
               <Tooltip
                 formatter={(v: number) => [`${v.toFixed(3)}%`, 'Frequency']}
@@ -234,14 +238,38 @@ const Rule2Card: React.FC<{ result: FabricationResult }> = ({ result }) => {
                   borderRadius: '8px',
                   fontSize: '11px',
                 }}
+                cursor={{ fill: 'transparent' }}
               />
-              <Bar dataKey="frequency" radius={[2, 2, 0, 0]}>
+              <Bar 
+                dataKey="frequency" 
+                radius={20}
+                barSize={14}
+                background={(props: any) => {
+                  const { x, y, width, height } = props;
+                  return (
+                    <foreignObject x={x} y={y - 4} width={width} height={height + 4}>
+                      <div
+                        className="neu-inset"
+                        style={{ 
+                          width: '100%', 
+                          height: '100%', 
+                          borderRadius: '999px',
+                          background: 'var(--bg-base)'
+                        }}
+                      />
+                    </foreignObject>
+                  );
+                }}
+              >
                 {chartData.map((entry, i) => (
                   <Cell
                     key={i}
                     fill={entry.isZeroZero
                       ? (trailingDigits.triggered ? '#dc2626' : '#22c55e')
                       : 'rgba(100, 116, 139, 0.4)'}
+                    style={{
+                      filter: `drop-shadow(1px 2px 2px rgba(0, 0, 0, 0.3))` // Depth on the active bar
+                    }}
                   />
                 ))}
               </Bar>
