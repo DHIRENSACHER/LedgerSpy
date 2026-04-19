@@ -5,8 +5,9 @@
 
 import React, { useCallback } from 'react';
 import { useLedgerStore } from '@/store/ledger';
+import { ADVANCED_ANALYTICS_API_BASE } from '@/lib/api';
 
-const API_BASE = 'http://localhost:8000';
+const API_BASE = ADVANCED_ANALYTICS_API_BASE;
 
 async function fetchWithTimeout(url: string, options: RequestInit, ms: number): Promise<Response> {
   const ctrl = new AbortController();

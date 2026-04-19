@@ -12,6 +12,8 @@ import {
   KALEIDOSCOPE_URL,
 } from '@/lib/kaleidoscope';
 
+const RELATIONAL_RISK_MAPPING_URL = 'http://localhost:5174';
+
 const StickyHeader: React.FC = () => {
   const { appPhase, reset, analysisResult, tAccount } = useLedgerStore();
   const isReady = appPhase === 'READY';
@@ -38,6 +40,10 @@ const StickyHeader: React.FC = () => {
       syncKaleidoscopePayload(analysisResult, tAccount);
     }
     window.open(KALEIDOSCOPE_URL, '_blank', 'noopener');
+  };
+
+  const handleOpenRelationalRiskMapping = () => {
+    window.open(RELATIONAL_RISK_MAPPING_URL, '_blank', 'noopener');
   };
 
   return (
@@ -93,6 +99,44 @@ const StickyHeader: React.FC = () => {
             New Ledger
           </button>
         )}
+        <button
+          onClick={handleOpenRelationalRiskMapping}
+          title="Open Relational Risk Mapping"
+          aria-label="Open Relational Risk Mapping"
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: '0.4rem',
+            padding: '0.35rem 0.85rem',
+            borderRadius: '6px',
+            border: '1px solid rgba(37,99,235,0.35)',
+            background: 'rgba(37,99,235,0.06)',
+            color: '#2563eb',
+            fontFamily: '"JetBrains Mono", monospace',
+            fontSize: '0.68rem',
+            fontWeight: 500,
+            letterSpacing: '0.04em',
+            cursor: 'pointer',
+            transition: 'all 0.2s ease',
+            whiteSpace: 'nowrap',
+          }}
+          onMouseEnter={e => {
+            (e.currentTarget as HTMLButtonElement).style.boxShadow = '0 0 16px rgba(37,99,235,0.2)';
+          }}
+          onMouseLeave={e => {
+            (e.currentTarget as HTMLButtonElement).style.boxShadow = 'none';
+          }}
+        >
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" style={{ flexShrink: 0 }}>
+            <circle cx="6" cy="6" r="2" fill="currentColor" />
+            <circle cx="18" cy="6" r="2" fill="currentColor" />
+            <circle cx="12" cy="18" r="2" fill="currentColor" />
+            <path d="M7.7 7.1 10.6 16" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+            <path d="M16.3 7.1 13.4 16" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+            <path d="M8 6h8" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+          </svg>
+          Relational Risk Mapping
+        </button>
         <button
           onClick={handleOpenKaleidoscope}
           title={isReady ? 'Open 3D anomaly visualization with your ledger data' : 'Open visualization with demo data'}

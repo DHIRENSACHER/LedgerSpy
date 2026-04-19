@@ -1,17 +1,18 @@
 // ============================================================
 // LedgerSpy — Advanced Analytics Dashboard (PRD v3.0)
-// Phases 1-4 container with sub-navigation and server polling
+// Runs server-side analytics from the main uploaded ledger CSV
 // ============================================================
 
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useLedgerStore } from '@/store/ledger';
 import type { ServerStatus } from '@/types';
+import { ADVANCED_ANALYTICS_API_BASE } from '@/lib/api';
 import BenchmarkComparisonPanel from './BenchmarkComparisonPanel';
 import MonteCarloChart from './MonteCarloChart';
 import AnomalyInsightsPanel from './AnomalyInsightsPanel';
 import AuditMemoPanel from './AuditMemoPanel';
 
-const API_BASE = 'http://localhost:8000';
+const API_BASE = ADVANCED_ANALYTICS_API_BASE;
 
 type SubTab = 'benchmark' | 'montecarlo' | 'anomaly' | 'memo';
 
@@ -67,8 +68,6 @@ const SUB_TABS: Array<{ id: SubTab; label: string; phase: string; icon: React.Re
   },
 ];
 
-// ── Fetch with manual timeout (more compatible than AbortSignal.timeout) ─────
-
 async function fetchWithTimeout(
   url: string,
   options: RequestInit,
@@ -82,8 +81,6 @@ async function fetchWithTimeout(
     clearTimeout(id);
   }
 }
-
-// ── Server Status Badge ───────────────────────────────────────
 
 const ServerStatusBadge: React.FC<{
   checking: boolean;
@@ -140,8 +137,6 @@ const ServerStatusBadge: React.FC<{
   );
 };
 
-// ── Spinner ───────────────────────────────────────────────────
-
 const Spinner: React.FC<{ size?: number }> = ({ size = 16 }) => (
   <svg
     style={{ animation: 'aa-spin 1s linear infinite' }}
@@ -157,115 +152,11 @@ const Spinner: React.FC<{ size?: number }> = ({ size = 16 }) => (
   </svg>
 );
 
-// ── File Upload Zone ──────────────────────────────────────────
-
-const FileUploadZone: React.FC<{
-  onFile: (csv: string, filename: string) => void;
-  isLoading: boolean;
-}> = ({ onFile, isLoading }) => {
-  const [dragging, setDragging] = useState(false);
-  const inputRef = useRef<HTMLInputElement>(null);
-
-  const readFile = useCallback(
-    (file: File) => {
-      if (!file.name.toLowerCase().endsWith('.csv')) return;
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        const text = e.target?.result;
-        if (typeof text === 'string') onFile(text, file.name);
-      };
-      reader.onerror = () => console.error('FileReader error');
-      reader.readAsText(file, 'utf-8');
-    },
-    [onFile],
-  );
-
-  const handleDrop = useCallback(
-    (e: React.DragEvent) => {
-      e.preventDefault();
-      setDragging(false);
-      const file = e.dataTransfer.files[0];
-      if (file) readFile(file);
-    },
-    [readFile],
-  );
-
-  return (
-    <div
-      className="neu-inset rounded-xl p-6 flex flex-col items-center justify-center gap-3 transition-all"
-      style={{
-        minHeight: 160,
-        border: dragging ? '2px dashed var(--color-teal)' : '2px dashed transparent',
-        cursor: isLoading ? 'not-allowed' : 'pointer',
-        opacity: isLoading ? 0.65 : 1,
-        pointerEvents: isLoading ? 'none' : 'auto',
-      }}
-      onDragOver={(e) => { e.preventDefault(); setDragging(true); }}
-      onDragLeave={() => setDragging(false)}
-      onDrop={handleDrop}
-      onClick={() => !isLoading && inputRef.current?.click()}
-      role="button"
-      aria-label="Upload bank statement CSV for analysis"
-      tabIndex={0}
-      onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') inputRef.current?.click(); }}
-    >
-      <input
-        ref={inputRef}
-        type="file"
-        accept=".csv,text/csv"
-        style={{ display: 'none' }}
-        onChange={(e) => {
-          const file = e.target.files?.[0];
-          if (file) readFile(file);
-          e.target.value = ''; // allow re-uploading same file
-        }}
-      />
-
-      {isLoading ? (
-        <>
-          <span style={{ color: 'var(--color-teal)' }}>
-            <Spinner size={28} />
-          </span>
-          <p className="text-sm font-semibold" style={{ color: 'var(--color-teal)' }}>
-            Running ML pipeline…
-          </p>
-          <p className="text-xs" style={{ color: '#64748b' }}>
-            Isolation Forest · Monte Carlo · SHAP — this may take 15–30 seconds
-          </p>
-        </>
-      ) : (
-        <>
-          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="var(--color-teal)" strokeWidth="1.5" aria-hidden="true">
-            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-            <polyline points="17 8 12 3 7 8" />
-            <line x1="12" y1="3" x2="12" y2="15" />
-          </svg>
-          <div className="text-center">
-            <p className="text-sm font-semibold" style={{ color: 'var(--color-slate)' }}>
-              Drop bank statement CSV here, or click to browse
-            </p>
-            <p className="text-xs mt-1" style={{ color: '#64748b' }}>
-              Required columns: <span className="mono-data" style={{ fontSize: '0.7rem' }}>mode · amount · currentBalance · transactionTimestamp · Debit · Credit</span>
-            </p>
-          </div>
-          <button
-            className="btn-neu text-xs px-4 py-2"
-            onClick={(e) => { e.stopPropagation(); inputRef.current?.click(); }}
-            aria-label="Browse for CSV file"
-          >
-            Browse File
-          </button>
-        </>
-      )}
-    </div>
-  );
-};
-
-// ── Main Component ────────────────────────────────────────────
-
 const AdvancedAnalyticsDashboard: React.FC = () => {
   const {
     advancedAnalytics,
+    sourceCsv,
+    sourceFilename,
     setAdvancedStatus,
     setAdvancedAnalysisLoading,
     setAdvancedAnalysisResult,
@@ -274,8 +165,6 @@ const AdvancedAnalyticsDashboard: React.FC = () => {
 
   const [subTab, setSubTab] = useState<SubTab>('benchmark');
   const [serverChecking, setServerChecking] = useState(true);
-  const [filename, setFilename] = useState<string | null>(null);
-  const reUploadRef = useRef<HTMLInputElement>(null);
 
   const checkServerStatus = useCallback(async () => {
     setServerChecking(true);
@@ -301,93 +190,87 @@ const AdvancedAnalyticsDashboard: React.FC = () => {
     }
   }, [setAdvancedStatus]);
 
-  // Check server on mount
   useEffect(() => {
     void checkServerStatus();
   }, [checkServerStatus]);
 
-  const handleFileUpload = useCallback(
-    async (csv: string, fname: string) => {
-      setFilename(fname);
-      setAdvancedAnalysisLoading(true);
-      setSubTab('benchmark');
+  const runAdvancedAnalysis = useCallback(async () => {
+    if (!sourceCsv) {
+      setAdvancedAnalysisError('Upload a ledger in the main workflow first.');
+      return;
+    }
 
-      try {
-        const response = await fetchWithTimeout(
-          `${API_BASE}/api/advanced-analyze`,
-          {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ client_csv: csv }),
-          },
-          180_000, // 3 minutes
-        );
+    setAdvancedAnalysisLoading(true);
+    setSubTab('benchmark');
 
-        if (!response.ok) {
-          let detail = `Server error ${response.status}`;
-          try {
-            const errBody = await response.json() as { detail?: string };
-            if (errBody.detail) detail = errBody.detail;
-          } catch { /* ignore */ }
-          throw new Error(detail);
+    try {
+      const response = await fetchWithTimeout(
+        `${API_BASE}/api/advanced-analyze`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ client_csv: sourceCsv }),
+        },
+        180_000,
+      );
+
+      if (!response.ok) {
+        let detail = `Server error ${response.status}`;
+        try {
+          const errBody = await response.json() as { detail?: string };
+          if (errBody.detail) detail = errBody.detail;
+        } catch {
+          // Ignore malformed error body.
         }
-
-        const data = await response.json() as {
-          benchmark: Parameters<typeof setAdvancedAnalysisResult>[0];
-          monte_carlo: Parameters<typeof setAdvancedAnalysisResult>[1];
-          anomaly: {
-            records: Parameters<typeof setAdvancedAnalysisResult>[2];
-            summary: Parameters<typeof setAdvancedAnalysisResult>[3];
-          };
-        };
-
-        setAdvancedAnalysisResult(
-          data.benchmark,
-          data.monte_carlo,
-          data.anomaly.records,
-          data.anomaly.summary,
-        );
-
-        // Also refresh server status (updates ollama/phi3 info for memo panel)
-        void checkServerStatus();
-      } catch (err: unknown) {
-        let message = 'Unknown error';
-        if (err instanceof Error) {
-          message = err.name === 'AbortError'
-            ? 'Request timed out. The ML pipeline may need more time — try again.'
-            : err.message;
-        }
-        if (message.toLowerCase().includes('failed to fetch') || message.toLowerCase().includes('networkerror')) {
-          message = 'Cannot reach the analytics server. Ensure python server.py is running.';
-        }
-        setAdvancedAnalysisError(message);
+        throw new Error(detail);
       }
-    },
-    [setAdvancedAnalysisLoading, setAdvancedAnalysisResult, setAdvancedAnalysisError, checkServerStatus],
-  );
 
-  const handleReUpload = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    e.target.value = '';
-    const reader = new FileReader();
-    reader.onload = (ev) => {
-      const text = ev.target?.result;
-      if (typeof text === 'string') void handleFileUpload(text, file.name);
-    };
-    reader.readAsText(file, 'utf-8');
-  }, [handleFileUpload]);
+      const data = await response.json() as {
+        benchmark: Parameters<typeof setAdvancedAnalysisResult>[0];
+        monte_carlo: Parameters<typeof setAdvancedAnalysisResult>[1];
+        anomaly: {
+          records: Parameters<typeof setAdvancedAnalysisResult>[2];
+          summary: Parameters<typeof setAdvancedAnalysisResult>[3];
+        };
+      };
+
+      setAdvancedAnalysisResult(
+        data.benchmark,
+        data.monte_carlo,
+        data.anomaly.records,
+        data.anomaly.summary,
+      );
+
+      void checkServerStatus();
+    } catch (err: unknown) {
+      let message = 'Unknown error';
+      if (err instanceof Error) {
+        message = err.name === 'AbortError'
+          ? 'Request timed out. The ML pipeline may need more time — try again.'
+          : err.message;
+      }
+      if (message.toLowerCase().includes('failed to fetch') || message.toLowerCase().includes('networkerror')) {
+        message = 'Cannot reach the analytics server. Ensure python server.py is running.';
+      }
+      setAdvancedAnalysisError(message);
+    }
+  }, [
+    sourceCsv,
+    setAdvancedAnalysisLoading,
+    setAdvancedAnalysisResult,
+    setAdvancedAnalysisError,
+    checkServerStatus,
+  ]);
 
   const { isLoadingAnalysis, analysisError, hasRun } = advancedAnalytics;
   const serverOnline = advancedAnalytics.status?.server === true;
+  const canRun = Boolean(sourceCsv) && serverOnline && !isLoadingAnalysis;
 
   return (
     <>
-      {/* Inject spin keyframe (fallback for non-Tailwind envs) */}
       <style>{`@keyframes aa-spin { to { transform: rotate(360deg); } }`}</style>
 
       <div className="flex flex-col gap-4 animate-fade-up">
-        {/* ── Header ── */}
         <div className="flex items-start justify-between gap-3 flex-wrap">
           <div>
             <h2
@@ -401,9 +284,9 @@ const AdvancedAnalyticsDashboard: React.FC = () => {
             </p>
           </div>
           <div className="flex items-center gap-3 flex-wrap">
-            {filename && hasRun && (
+            {sourceFilename && (
               <span className="pill pill-slate" style={{ fontSize: '0.68rem', maxWidth: 160, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                {filename}
+                {sourceFilename}
               </span>
             )}
             <ServerStatusBadge
@@ -414,7 +297,6 @@ const AdvancedAnalyticsDashboard: React.FC = () => {
           </div>
         </div>
 
-        {/* ── Dataset warning ── */}
         {advancedAnalytics.status?.dataset_warning && (
           <div
             className="flex items-center gap-2 px-3 py-2 rounded-lg text-xs"
@@ -432,7 +314,6 @@ const AdvancedAnalyticsDashboard: React.FC = () => {
           </div>
         )}
 
-        {/* ── Error banner ── */}
         {analysisError && (
           <div
             className="flex items-start gap-2 px-4 py-3 rounded-xl text-xs"
@@ -453,46 +334,42 @@ const AdvancedAnalyticsDashboard: React.FC = () => {
           </div>
         )}
 
-        {/* ── Upload area ── */}
-        {!hasRun ? (
-          <FileUploadZone onFile={handleFileUpload} isLoading={isLoadingAnalysis} />
-        ) : (
+        {sourceCsv ? (
           <div
             className="flex items-center justify-between px-4 py-2.5 rounded-xl"
             style={{ background: 'rgba(20,184,166,0.05)', border: '1px solid rgba(20,184,166,0.2)' }}
           >
             <div className="flex items-center gap-2">
               <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--color-teal)" strokeWidth="2" aria-hidden="true">
-                <polyline points="20 6 9 17 4 12" />
+                <path d="M12 5v14M5 12h14" />
               </svg>
               <span className="text-xs font-medium" style={{ color: 'var(--color-teal)' }}>
-                Analysis complete
+                Using the main uploaded ledger
               </span>
               <span className="text-xs" style={{ color: '#64748b' }}>
-                — upload a new file to re-run all phases
+                {hasRun ? '— run again to refresh all advanced phases' : '— ready to run all advanced phases'}
               </span>
             </div>
-            <div>
-              <button
-                className="btn-neu text-xs px-3 py-1.5 flex items-center gap-1.5"
-                onClick={() => reUploadRef.current?.click()}
-                disabled={isLoadingAnalysis}
-                aria-label="Upload a new CSV file"
-              >
-                {isLoadingAnalysis ? <><Spinner /><span>Running…</span></> : 'Upload New CSV'}
-              </button>
-              <input
-                ref={reUploadRef}
-                type="file"
-                accept=".csv,text/csv"
-                style={{ display: 'none' }}
-                onChange={handleReUpload}
-              />
-            </div>
+            <button
+              className="btn-neu text-xs px-3 py-1.5 flex items-center gap-1.5"
+              onClick={() => void runAdvancedAnalysis()}
+              disabled={!canRun}
+              aria-label={hasRun ? 'Re-run advanced analytics' : 'Run advanced analytics'}
+            >
+              {isLoadingAnalysis ? <><Spinner /><span>Running…</span></> : hasRun ? 'Re-Run Analysis' : 'Run Analysis'}
+            </button>
+          </div>
+        ) : (
+          <div className="neu-raised-sm rounded-xl p-6 text-center">
+            <p className="text-sm font-semibold" style={{ color: 'var(--color-slate)' }}>
+              Upload a ledger in the main workflow first
+            </p>
+            <p className="text-xs mt-2" style={{ color: '#64748b' }}>
+              Advanced Analytics now reuses the main uploaded CSV and no longer has its own separate uploader.
+            </p>
           </div>
         )}
 
-        {/* ── Sub-tab navigation ── */}
         {hasRun && (
           <>
             <nav
@@ -567,13 +444,12 @@ const AdvancedAnalyticsDashboard: React.FC = () => {
           </>
         )}
 
-        {/* ── Empty state ── */}
-        {!hasRun && !isLoadingAnalysis && (
+        {!hasRun && !isLoadingAnalysis && sourceCsv && (
           <div className="neu-raised-sm rounded-xl p-6 text-center">
             <p className="text-sm font-semibold" style={{ color: 'var(--color-slate)' }}>
               {serverOnline
-                ? 'Drop a bank statement CSV above to run all 4 analysis phases'
-                : 'Start the analytics server, then upload a CSV'}
+                ? 'Run analysis above to execute all 4 advanced phases for the current ledger'
+                : 'Start the analytics server, then run advanced analytics'}
             </p>
             <div className="flex items-center justify-center gap-4 mt-3 flex-wrap">
               {(['Phase 1 · Benchmark', 'Phase 2 · Monte Carlo', 'Phase 3 · SHAP Anomaly', 'Phase 4 · AI Memo'] as const).map((label) => (

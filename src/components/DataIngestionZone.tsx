@@ -256,9 +256,11 @@ const DataIngestionZone: React.FC = () => {
     setTAccount,
     setHygieneStats,
     setAnalysisResult,
+    setSourceLedger,
     setPipelineProgress,
     setError,
     setReconciliationOverride,
+    resetAdvancedAnalytics,
   } = useLedgerStore();
 
   const [isDragging, setIsDragging] = useState(false);
@@ -369,6 +371,8 @@ const DataIngestionZone: React.FC = () => {
     reader.onload = (e) => {
       const csv = e.target?.result as string;
       setRawCsv(csv);
+      setSourceLedger(csv, file.name);
+      resetAdvancedAnalytics();
 
       const preview = Papa.parse<string[]>(csv, {
         preview: 1,
@@ -404,7 +408,7 @@ const DataIngestionZone: React.FC = () => {
     };
     reader.onerror = () => setError('INGESTION', 'Failed to read file. Please try again.');
     reader.readAsText(file, 'UTF-8');
-  }, [setColumnMapping, setAppPhase, setError]);
+  }, [setColumnMapping, setAppPhase, setError, setSourceLedger, resetAdvancedAnalytics]);
 
   const handleDrop = useCallback(
     (e: React.DragEvent) => {

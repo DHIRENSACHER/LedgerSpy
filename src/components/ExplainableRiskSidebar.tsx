@@ -6,9 +6,10 @@
 import React, { useEffect, useState } from 'react';
 import { useLedgerStore } from '@/store/ledger';
 import { downloadReport } from '@/lib/report';
+import { ADVANCED_ANALYTICS_API_BASE } from '@/lib/api';
 // RiskFactorBreakdown used via analysisResult.riskFactors
 
-const API_BASE = 'http://localhost:8000';
+const API_BASE = ADVANCED_ANALYTICS_API_BASE;
 
 async function fetchWithTimeout(
   url: string,
@@ -321,7 +322,7 @@ const ExplainableRiskSidebar: React.FC = () => {
         if (!response.ok) {
           throw new Error(
             response.status === 404
-              ? 'Sidebar phi3 endpoint not found. Restart the LedgerSpy analytics server on port 8000.'
+              ? 'Sidebar phi3 endpoint not found. Restart the LedgerSpy analytics server on port 8010.'
               : `Sidebar phi3 request failed (${response.status}).`,
           );
         }

@@ -28,6 +28,8 @@ interface LedgerStore {
   analysisResult: AnalysisResult | null;
   hygieneStats: HygieneStats | null;
   columnMapping: ColumnMapping | null;
+  sourceCsv: string | null;
+  sourceFilename: string | null;
 
   // ── UI State ─────────────────────────────────────────────────
   appPhase: AppPhase;
@@ -54,6 +56,7 @@ interface LedgerStore {
   setTAccount: (tAccount: TAccountState) => void;
   setHygieneStats: (stats: HygieneStats) => void;
   setAnalysisResult: (result: AnalysisResult) => void;
+  setSourceLedger: (csv: string, filename: string) => void;
   setError: (stage: string, message: string) => void;
   setReconciliationOverride: (override: boolean) => void;
   dismissAlert: (alertId: string) => void;
@@ -92,6 +95,8 @@ const initialState = {
   analysisResult: null,
   hygieneStats: null,
   columnMapping: null,
+  sourceCsv: null,
+  sourceFilename: null,
   appPhase: 'IDLE' as AppPhase,
   activePanel: 'READINESS' as ActivePanel,
   selectedDigitFilter: null,
@@ -132,6 +137,9 @@ export const useLedgerStore = create<LedgerStore>((set) => ({
 
   setAnalysisResult: (result) =>
     set({ analysisResult: result }),
+
+  setSourceLedger: (csv, filename) =>
+    set({ sourceCsv: csv, sourceFilename: filename }),
 
   setError: (stage, message) =>
     set(

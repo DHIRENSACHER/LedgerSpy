@@ -20,7 +20,7 @@ export default defineConfig({
         "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; " +
         "img-src 'self' data: blob:; " +
         "font-src 'self' data: https://fonts.gstatic.com; " +
-        "connect-src 'self' http://localhost:8000 http://127.0.0.1:8000 https://cdn.jsdelivr.net; " +
+        "connect-src 'self' http://localhost:8010 http://127.0.0.1:8010 https://cdn.jsdelivr.net; " +
         "worker-src 'self' blob:;",
     },
   },

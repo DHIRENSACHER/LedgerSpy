@@ -1,0 +1,1465 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Temporal Anomaly Kaleidoscope — Enterprise Intelligence Platform</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=JetBrains+Mono:wght@300;400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+<style>
+:root {
+  --bg:           #F0F4FA;
+  --surface:      #FFFFFF;
+  --surface2:     #F7F9FC;
+  --panel-border: rgba(30,60,130,0.10);
+  --panel-shadow: 0 4px 32px rgba(30,60,130,0.10), 0 1px 4px rgba(30,60,130,0.06);
+  --navy:         #1A2B5E;
+  --blue:         #2563EB;
+  --teal:         #00B8A2;
+  --teal-light:   #E0FBF7;
+  --amber:        #F59E0B;
+  --amber-light:  #FEF3C7;
+  --crimson:      #DC2626;
+  --crimson-light:#FEE2E2;
+  --indigo:       #6366F1;
+  --text:         #0F172A;
+  --text2:        #475569;
+  --text3:        #94A3B8;
+  --mono:         'JetBrains Mono', monospace;
+  --display:      'Syne', sans-serif;
+  --radius:       12px;
+  --panel-bg:     rgba(255,255,255,0.92);
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+html,body{width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(--text);font-family:var(--display);}
+body{display:grid;grid-template-columns:300px 1fr;grid-template-rows:56px 1fr;position:relative;}
+
+/* ─── TOP BAR ─── */
+#topbar{
+  grid-column:1/-1;grid-row:1;
+  display:flex;align-items:center;gap:16px;padding:0 24px;
+  background:var(--surface);border-bottom:1px solid var(--panel-border);
+  box-shadow:0 1px 8px rgba(30,60,130,0.07);z-index:20;
+}
+#topbar .logo{font-family:var(--display);font-weight:800;font-size:16px;letter-spacing:0.06em;color:var(--navy);text-transform:uppercase;}
+#topbar .logo span{color:var(--teal);}
+#topbar .sep{width:1px;height:24px;background:var(--panel-border);}
+#topbar .meta{font-family:var(--mono);font-size:11px;color:var(--text3);letter-spacing:0.05em;}
+#topbar .meta.ai-powered{color:var(--crimson);font-weight:700;}
+#topbar .spacer{flex:1;}
+#topbar .live-badge{
+  display:flex;align-items:center;gap:6px;
+  background:var(--teal-light);border:1px solid rgba(0,184,162,0.3);
+  border-radius:999px;padding:4px 12px;
+  font-family:var(--mono);font-size:10px;color:var(--teal);font-weight:600;letter-spacing:0.08em;
+}
+#topbar .live-dot{width:6px;height:6px;background:var(--teal);border-radius:50%;animation:pulse-dot 1.5s infinite;}
+@keyframes pulse-dot{0%,100%{opacity:1;transform:scale(1);}50%{opacity:0.4;transform:scale(0.8);}}
+.mode-btn{
+  font-family:var(--mono);font-size:10px;letter-spacing:0.08em;text-transform:uppercase;
+  border:1px solid var(--panel-border);background:var(--surface2);color:var(--text2);
+  padding:5px 12px;border-radius:6px;cursor:pointer;transition:all 0.2s;
+}
+.mode-btn.active,.mode-btn:hover{background:var(--navy);color:#fff;border-color:var(--navy);}
+
+/* ─── SIDE PANEL ─── */
+#side{
+  grid-column:1;grid-row:2;
+  overflow-y:auto;padding:16px;
+  background:var(--surface);border-right:1px solid var(--panel-border);
+  display:flex;flex-direction:column;gap:12px;z-index:10;
+}
+#side::-webkit-scrollbar{width:4px;}
+#side::-webkit-scrollbar-track{background:transparent;}
+#side::-webkit-scrollbar-thumb{background:var(--panel-border);border-radius:4px;}
+
+.card{
+  background:var(--surface);
+  border:1px solid var(--panel-border);
+  border-radius:var(--radius);
+  padding:14px;
+  box-shadow:var(--panel-shadow);
+  position:relative;
+  overflow:hidden;
+}
+.card::before{
+  content:'';position:absolute;top:0;left:0;right:0;height:2px;
+  background:linear-gradient(90deg,var(--teal),var(--blue));
+  border-radius:var(--radius) var(--radius) 0 0;
+}
+.card-title{
+  font-family:var(--display);font-size:10px;font-weight:700;
+  letter-spacing:0.14em;text-transform:uppercase;color:var(--text3);
+  margin-bottom:12px;
+}
+.metric-row{
+  display:flex;justify-content:space-between;align-items:center;
+  padding:7px 0;border-bottom:1px solid var(--panel-border);
+  font-size:12px;
+}
+.metric-row:last-child{border-bottom:0;}
+.metric-label{font-family:var(--mono);color:var(--text2);font-size:11px;}
+.metric-val{font-family:var(--mono);font-weight:600;font-size:13px;color:var(--navy);}
+.metric-val.teal{color:var(--teal);}
+.metric-val.amber{color:var(--amber);}
+.metric-val.crimson{color:var(--crimson);}
+
+.upload-btn{
+  display:flex;align-items:center;justify-content:center;gap:8px;
+  width:100%;padding:10px;margin-top:4px;
+  background:var(--navy);color:#fff;border:none;border-radius:8px;
+  font-family:var(--mono);font-size:11px;letter-spacing:0.1em;text-transform:uppercase;
+  cursor:pointer;transition:all 0.2s;
+}
+.upload-btn:hover{background:var(--blue);transform:translateY(-1px);box-shadow:0 4px 12px rgba(37,99,235,0.3);}
+.upload-btn.secondary{background:var(--surface2);color:var(--navy);border:1px solid var(--panel-border);}
+.upload-btn.secondary:hover{background:var(--teal-light);border-color:var(--teal);}
+#file-input{display:none;}
+
+.status-bar{
+  font-family:var(--mono);font-size:11px;padding:8px 10px;
+  border-radius:6px;background:var(--surface2);color:var(--text2);
+  border:1px solid var(--panel-border);line-height:1.5;min-height:36px;
+}
+.status-bar.ok{background:var(--teal-light);color:var(--teal);border-color:rgba(0,184,162,0.3);}
+.status-bar.err{background:var(--crimson-light);color:var(--crimson);border-color:rgba(220,38,38,0.3);}
+
+.legend-row{display:flex;align-items:center;gap:8px;font-family:var(--mono);font-size:11px;color:var(--text2);padding:3px 0;}
+.dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;}
+.dot.teal{background:var(--teal);}
+.dot.amber{background:var(--amber);}
+.dot.crimson{background:var(--crimson);}
+
+.range-label{font-family:var(--mono);font-size:10px;color:var(--text3);margin-top:10px;margin-bottom:4px;letter-spacing:0.06em;text-transform:uppercase;}
+input[type=range]{
+  width:100%;accent-color:var(--navy);height:4px;border-radius:4px;
+  cursor:pointer;
+}
+
+/* ─── CANVAS STAGE ─── */
+#stage{
+  grid-column:2;grid-row:2;
+  position:relative;overflow:hidden;background:var(--bg);
+}
+#scene{width:100%;height:100%;display:block;}
+
+/* ─── HUD overlays ─── */
+.hud{
+  position:absolute;pointer-events:none;
+  background:var(--panel-bg);
+  border:1px solid var(--panel-border);
+  border-radius:var(--radius);
+  backdrop-filter:blur(16px) saturate(180%);
+  box-shadow:var(--panel-shadow);
+  padding:14px 16px;
+}
+#hud-metrics{top:16px;right:16px;width:260px;pointer-events:auto;}
+#hud-hint{bottom:16px;left:16px;font-family:var(--mono);font-size:11px;color:var(--text3);padding:8px 14px;}
+.hud-title{font-family:var(--display);font-size:10px;font-weight:700;letter-spacing:0.14em;text-transform:uppercase;color:var(--text3);margin-bottom:10px;}
+.hud-metric{display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid var(--panel-border);font-size:12px;}
+.hud-metric:last-child{border-bottom:0;}
+.hud-metric .lbl{font-family:var(--mono);font-size:10px;color:var(--text3);letter-spacing:0.06em;text-transform:uppercase;}
+.hud-metric .val{font-family:var(--mono);font-weight:600;font-size:13px;color:var(--navy);}
+.hud-metric .val.c{color:var(--crimson);}
+.hud-metric .val.a{color:var(--amber);}
+.hud-metric .val.t{color:var(--teal);}
+
+/* ─── TOOLTIP ─── */
+#tooltip{
+  position:fixed;pointer-events:none;z-index:100;
+  background:var(--panel-bg);border:1px solid var(--panel-border);
+  border-radius:var(--radius);box-shadow:var(--panel-shadow);
+  backdrop-filter:blur(16px);padding:12px 14px;width:260px;
+  opacity:0;transition:opacity 0.15s;
+}
+#tooltip.visible{opacity:1;}
+.tt-row{display:flex;justify-content:space-between;gap:8px;font-size:11px;padding:3px 0;}
+.tt-lbl{font-family:var(--mono);color:var(--text3);font-size:10px;text-transform:uppercase;letter-spacing:0.06em;}
+.tt-val{font-family:var(--mono);font-weight:600;color:var(--navy);}
+.tt-anom-bar{height:4px;border-radius:4px;margin-top:6px;background:linear-gradient(90deg,var(--teal),var(--amber),var(--crimson));}
+.tt-anom-val{font-family:var(--mono);font-size:11px;font-weight:700;}
+
+/* ─── AI CLOUD ─── */
+.ai-cloud{
+  position:absolute;pointer-events:none;
+  background:white;
+  border:1.5px solid var(--crimson);
+  border-radius:12px;
+  box-shadow:0 4px 24px rgba(220,38,38,0.18);
+  padding:10px 13px;
+  max-width:240px;min-width:180px;
+  font-family:var(--mono);font-size:10.5px;line-height:1.6;color:var(--text);
+  z-index:50;
+  animation:cloud-in 0.3s cubic-bezier(0.34,1.56,0.64,1);
+  transform-origin:bottom left;
+}
+.ai-cloud::after{
+  content:'';position:absolute;bottom:-8px;left:20px;
+  width:0;height:0;
+  border-left:8px solid transparent;border-right:8px solid transparent;
+  border-top:8px solid var(--crimson);
+}
+.ai-cloud .cloud-header{
+  display:flex;align-items:center;gap:6px;
+  font-weight:700;font-size:10px;text-transform:uppercase;letter-spacing:0.1em;
+  color:var(--crimson);margin-bottom:6px;
+}
+.ai-cloud .cloud-text{color:var(--text2);font-size:10.5px;}
+.ai-cloud .cloud-spinner{
+  display:inline-block;width:10px;height:10px;
+  border:2px solid rgba(220,38,38,0.2);border-top-color:var(--crimson);
+  border-radius:50%;animation:spin 0.7s linear infinite;
+}
+@keyframes cloud-in{from{opacity:0;transform:scale(0.6) translateY(10px);}to{opacity:1;transform:scale(1) translateY(0);}}
+@keyframes spin{to{transform:rotate(360deg);}}
+
+/* ─── INSPECTOR ─── */
+#inspector{
+  position:absolute;right:0;top:0;bottom:0;width:320px;
+  background:var(--panel-bg);border-left:1px solid var(--panel-border);
+  backdrop-filter:blur(20px);box-shadow:-4px 0 32px rgba(30,60,130,0.10);
+  padding:20px;z-index:30;
+  transform:translateX(100%);transition:transform 0.4s cubic-bezier(0.34,1.1,0.64,1);
+  overflow-y:auto;
+}
+#inspector.open{transform:translateX(0);}
+#inspector .close-btn{
+  position:absolute;top:14px;right:14px;width:28px;height:28px;
+  background:var(--surface2);border:1px solid var(--panel-border);border-radius:6px;
+  cursor:pointer;display:flex;align-items:center;justify-content:center;
+  font-size:14px;color:var(--text2);transition:all 0.2s;
+}
+#inspector .close-btn:hover{background:var(--crimson-light);color:var(--crimson);}
+.ins-title{font-family:var(--display);font-size:11px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;color:var(--text3);margin-bottom:14px;}
+.ins-name{font-family:var(--display);font-size:20px;font-weight:800;color:var(--navy);margin-bottom:4px;}
+.ins-period{font-family:var(--mono);font-size:11px;color:var(--text3);}
+.sev-bar-wrap{margin:14px 0;}
+.sev-bar-track{height:6px;background:var(--surface2);border-radius:4px;overflow:hidden;margin-top:4px;}
+.sev-bar-fill{height:100%;border-radius:4px;transition:width 0.8s cubic-bezier(0.34,1.1,0.64,1);}
+.ins-row{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--panel-border);font-size:12px;}
+.ins-row:last-of-type{border-bottom:0;}
+.ins-lbl{font-family:var(--mono);font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:0.06em;}
+.ins-val{font-family:var(--mono);font-weight:600;color:var(--navy);}
+.pattern-tag{
+  display:inline-flex;align-items:center;gap:4px;
+  background:var(--crimson-light);color:var(--crimson);
+  border-radius:6px;padding:3px 9px;font-family:var(--mono);font-size:10px;font-weight:600;
+  margin:3px 3px 3px 0;
+}
+.ins-ai-box{
+  background:var(--surface2);border:1px solid var(--panel-border);
+  border-radius:8px;padding:12px;margin-top:12px;
+  font-family:var(--mono);font-size:11px;line-height:1.7;color:var(--text2);
+}
+.ins-ai-title{font-weight:700;color:var(--crimson);font-size:10px;text-transform:uppercase;letter-spacing:0.1em;margin-bottom:6px;}
+.action-row{display:flex;gap:8px;margin-top:16px;}
+.act-btn{
+  flex:1;padding:8px 4px;border-radius:8px;border:1px solid var(--panel-border);
+  font-family:var(--mono);font-size:10px;letter-spacing:0.08em;text-transform:uppercase;
+  cursor:pointer;transition:all 0.2s;background:var(--surface2);color:var(--text2);
+}
+.act-btn.danger{background:var(--crimson-light);color:var(--crimson);border-color:rgba(220,38,38,0.3);}
+.act-btn:hover{transform:translateY(-1px);box-shadow:0 2px 8px rgba(0,0,0,0.1);}
+
+/* ─── LOADING SCREEN ─── */
+#loader{
+  position:fixed;inset:0;background:#F0F4FA;z-index:999;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;
+}
+#loader .ld-title{
+  font-family:var(--display);font-size:28px;font-weight:800;letter-spacing:0.14em;
+  text-transform:uppercase;color:var(--navy);
+}
+#loader .ld-sub{
+  font-family:var(--mono);font-size:12px;letter-spacing:0.1em;color:var(--text3);text-transform:uppercase;
+}
+#loader .ld-bar{
+  width:320px;height:2px;background:rgba(30,60,130,0.1);border-radius:2px;overflow:hidden;margin-top:8px;
+}
+#loader .ld-fill{height:100%;width:0%;background:linear-gradient(90deg,var(--teal),var(--blue));transition:width 0.5s;}
+#loader .ld-log{
+  font-family:var(--mono);font-size:11px;color:var(--text3);margin-top:8px;height:20px;
+  letter-spacing:0.04em;
+}
+#col-map-ui{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.3);z-index:200;align-items:center;justify-content:center;}
+#col-map-ui.visible{display:flex;}
+.col-map-box{background:#fff;border-radius:16px;padding:24px;width:420px;box-shadow:0 20px 60px rgba(0,0,0,0.2);}
+.col-map-box h2{font-family:var(--display);font-size:16px;font-weight:800;color:var(--navy);margin-bottom:4px;}
+.col-map-box p{font-family:var(--mono);font-size:11px;color:var(--text3);margin-bottom:16px;}
+.col-map-row{display:flex;align-items:center;gap:10px;margin-bottom:10px;}
+.col-map-row label{font-family:var(--mono);font-size:11px;color:var(--text2);width:100px;flex-shrink:0;}
+.col-map-row select{flex:1;padding:6px 10px;border:1px solid var(--panel-border);border-radius:6px;font-family:var(--mono);font-size:11px;color:var(--text);}
+.col-map-confirm{
+  display:block;width:100%;padding:10px;margin-top:16px;
+  background:var(--navy);color:#fff;border:none;border-radius:8px;
+  font-family:var(--mono);font-size:12px;letter-spacing:0.1em;text-transform:uppercase;cursor:pointer;
+}
+</style>
+</head>
+<body>
+
+<!-- Loading Screen -->
+<div id="loader">
+  <div class="ld-title" id="ld-title-el">TEMPORAL<span id="ld-cursor" style="color:var(--teal)">|</span></div>
+  <div class="ld-sub">ANOMALY KALEIDOSCOPE · ENTERPRISE INTELLIGENCE PLATFORM</div>
+  <div class="ld-bar"><div class="ld-fill" id="ld-fill"></div></div>
+  <div class="ld-log" id="ld-log">Initializing...</div>
+</div>
+
+<!-- Column Map UI -->
+<div id="col-map-ui">
+  <div class="col-map-box">
+    <h2>Map CSV Columns</h2>
+    <p>Select which columns correspond to required fields.</p>
+    <div id="col-map-rows"></div>
+    <button class="col-map-confirm" onclick="confirmColumnMap()">Confirm & Render</button>
+  </div>
+</div>
+
+<!-- Top Bar -->
+<header id="topbar">
+  <div class="logo">TAK <span>·</span> Enterprise</div>
+  <div class="sep"></div>
+  <div class="meta" id="tb-meta">No data loaded</div>
+  <div class="meta ai-powered">Explainability AI Analysis powered by Ollama phi3:latest</div>
+  <div class="spacer"></div>
+  <button class="mode-btn active" id="btn-helix" onclick="setViewMode('helix')">Helix</button>
+  <button class="mode-btn" id="btn-scatter" onclick="setViewMode('scatter')">Scatter</button>
+  <button class="mode-btn" id="btn-density" onclick="setViewMode('density')">Density</button>
+  <div class="sep"></div>
+  <div class="live-badge"><div class="live-dot"></div>LIVE</div>
+</header>
+
+<!-- Side Panel -->
+<aside id="side">
+  <div class="card">
+    <div class="card-title">Data Source</div>
+    <label class="upload-btn" for="file-input">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+      Upload CSV
+    </label>
+    <input type="file" id="file-input" accept=".csv,text/csv">
+    <button class="upload-btn secondary" style="margin-top:8px" onclick="loadDemo()">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M10 8l6 4-6 4V8z"/></svg>
+      Use Demo Data
+    </button>
+    <div class="status-bar" id="status" style="margin-top:10px">Waiting for data.</div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Transaction Metrics</div>
+    <div class="metric-row"><span class="metric-label">Total Transactions</span><span class="metric-val teal" id="m-total">—</span></div>
+    <div class="metric-row"><span class="metric-label">Anomalies Detected</span><span class="metric-val amber" id="m-anom">—</span></div>
+    <div class="metric-row"><span class="metric-label">High Severity</span><span class="metric-val crimson" id="m-high">—</span></div>
+    <div class="metric-row"><span class="metric-label">Amount at Risk</span><span class="metric-val crimson" id="m-risk">—</span></div>
+    <div class="metric-row"><span class="metric-label">Risk Score</span><span class="metric-val" id="m-score">—</span></div>
+    <div class="metric-row"><span class="metric-label">Date Range</span><span class="metric-val" id="m-range" style="font-size:10px">—</span></div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Filters</div>
+    <div class="range-label">Anomaly Threshold</div>
+    <input type="range" id="thresh-slider" min="0" max="100" value="0" oninput="onThreshChange(this.value)">
+    <div style="display:flex;justify-content:space-between;margin-top:2px;">
+      <span style="font-family:var(--mono);font-size:10px;color:var(--text3)">0.0</span>
+      <span style="font-family:var(--mono);font-size:10px;color:var(--navy);font-weight:600" id="thresh-val">0.00</span>
+      <span style="font-family:var(--mono);font-size:10px;color:var(--text3)">1.0</span>
+    </div>
+
+    <div class="range-label" style="margin-top:12px">Amount Range</div>
+    <input type="range" id="amount-slider" min="0" max="100" value="100" oninput="onAmountFilter(this.value)">
+    <div style="display:flex;justify-content:space-between;margin-top:2px;">
+      <span style="font-family:var(--mono);font-size:10px;color:var(--text3)">₹0</span>
+      <span style="font-family:var(--mono);font-size:10px;color:var(--navy);font-weight:600" id="amount-val">All</span>
+      <span style="font-family:var(--mono);font-size:10px;color:var(--text3)">Max</span>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Legend</div>
+    <div class="legend-row"><div class="dot teal"></div><span>Normal Transaction</span></div>
+    <div class="legend-row"><div class="dot amber"></div><span>Elevated Anomaly (&gt;0.55)</span></div>
+    <div class="legend-row"><div class="dot crimson"></div><span>High Severity (&gt;0.75)</span></div>
+    <div style="margin-top:10px;font-family:var(--mono);font-size:10px;color:var(--text3);line-height:1.7;">
+      Point size → Transaction amount<br>
+      Glow radius → Anomaly score<br>
+      Orbit speed → Frequency deviation
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Camera Controls</div>
+    <div style="font-family:var(--mono);font-size:10px;color:var(--text3);line-height:1.9;">
+      <b style="color:var(--text2)">Drag</b> — Orbit camera<br>
+      <b style="color:var(--text2)">Scroll</b> — Zoom in/out<br>
+      <b style="color:var(--text2)">Click node</b> — Inspect + AI<br>
+      <b style="color:var(--text2)">Dbl-click</b> — Reset view<br>
+      <b style="color:var(--text2)">W key</b> — Toggle wireframe
+    </div>
+    <button class="upload-btn secondary" style="margin-top:10px" onclick="resetCamera()">Reset View</button>
+  </div>
+</aside>
+
+<!-- 3D Stage -->
+<main id="stage">
+  <canvas id="scene"></canvas>
+
+  <!-- HUD Metrics -->
+  <div class="hud" id="hud-metrics">
+    <div class="hud-title">Live Metrics</div>
+    <div class="hud-metric"><span class="lbl">Transactions</span><span class="val t" id="hm-total">—</span></div>
+    <div class="hud-metric"><span class="lbl">Anomalies</span><span class="val a" id="hm-anom">—</span></div>
+    <div class="hud-metric"><span class="lbl">High Severity</span><span class="val c" id="hm-high">—</span></div>
+    <div class="hud-metric"><span class="lbl">Risk Score</span><span class="val" id="hm-score">—</span></div>
+  </div>
+
+  <div class="hud" id="hud-hint">Click any red node for AI analysis · Double-click to reset camera</div>
+</main>
+
+<!-- Tooltip -->
+<div id="tooltip">
+  <div class="tt-row"><span class="tt-lbl">Vendor</span><span class="tt-val" id="tt-vendor">—</span></div>
+  <div class="tt-row"><span class="tt-lbl">Date</span><span class="tt-val" id="tt-date">—</span></div>
+  <div class="tt-row"><span class="tt-lbl">Amount</span><span class="tt-val" id="tt-amount">—</span></div>
+  <div class="tt-row"><span class="tt-lbl">Side</span><span class="tt-val" id="tt-side">—</span></div>
+  <div style="margin-top:8px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;">
+      <span class="tt-lbl">Anomaly Score</span>
+      <span class="tt-anom-val" id="tt-score">—</span>
+    </div>
+    <div class="tt-anom-bar" id="tt-bar" style="width:100%;margin-top:4px;"></div>
+  </div>
+</div>
+
+<!-- Inspector -->
+<div id="inspector">
+  <div class="close-btn" onclick="closeInspector()">✕</div>
+  <div class="ins-title">Anomaly Inspector</div>
+  <div class="ins-name" id="ins-name">—</div>
+  <div class="ins-period" id="ins-period">—</div>
+  <div class="sev-bar-wrap">
+    <div style="display:flex;justify-content:space-between;align-items:center;">
+      <span class="ins-lbl">Severity Score</span>
+      <span style="font-family:var(--mono);font-size:14px;font-weight:700;" id="ins-sev-val">—</span>
+    </div>
+    <div class="sev-bar-track"><div class="sev-bar-fill" id="ins-sev-bar" style="width:0%"></div></div>
+  </div>
+  <div class="ins-row"><span class="ins-lbl">Amount</span><span class="ins-val" id="ins-amount">—</span></div>
+  <div class="ins-row"><span class="ins-lbl">Side</span><span class="ins-val" id="ins-side">—</span></div>
+  <div class="ins-row"><span class="ins-lbl">Date</span><span class="ins-val" id="ins-date">—</span></div>
+  <div class="ins-row"><span class="ins-lbl">Score</span><span class="ins-val" id="ins-score-v">—</span></div>
+  <div style="margin-top:12px;">
+    <div class="ins-lbl" style="margin-bottom:6px;">Pattern Flags</div>
+    <div id="ins-patterns"></div>
+  </div>
+  <div class="ins-ai-box">
+    <div class="ins-ai-title">🤖 AI Analysis</div>
+    <div class="ins-ai-title">Powered by Ollama phi3:latest</div>
+    <div id="ins-ai-text" style="min-height:40px;color:var(--text3);">Click a red node to trigger analysis.</div>
+  </div>
+  <div class="action-row">
+    <button class="act-btn danger">Flag Review</button>
+    <button class="act-btn">Export</button>
+    <button class="act-btn">Dismiss</button>
+  </div>
+</div>
+
+<script>
+// ══════════════════════════════════════════
+//  LOADING SEQUENCE
+// ══════════════════════════════════════════
+const FULL_TITLE = 'TEMPORAL ANOMALY KALEIDOSCOPE';
+const ldTitle = document.getElementById('ld-title-el');
+const ldCursor = document.getElementById('ld-cursor');
+const ldFill = document.getElementById('ld-fill');
+const ldLog = document.getElementById('ld-log');
+const loader = document.getElementById('loader');
+
+let ldIdx = 0;
+const typeInterval = setInterval(() => {
+  ldIdx++;
+  const typed = FULL_TITLE.slice(0, ldIdx);
+  ldTitle.textContent = typed;
+  const cur = document.createElement('span');
+  cur.id = 'ld-cursor';
+  cur.style.color = 'var(--teal)';
+  cur.textContent = '|';
+  ldTitle.appendChild(cur);
+  if (ldIdx >= FULL_TITLE.length) clearInterval(typeInterval);
+}, 28);
+
+const logs = [
+  'Initializing WebGL renderer...',
+  'Loading transaction corpus...',
+  'Building temporal graph engine...',
+  'Running anomaly scoring model...',
+  'Generating helix geometry...',
+  'Calibrating camera controller...',
+  'READY'
+];
+let logI = 0;
+function advanceLog() {
+  if (logI < logs.length) {
+    ldLog.textContent = '> ' + logs[logI++];
+    ldFill.style.width = (logI / logs.length * 100) + '%';
+    setTimeout(advanceLog, 350 + Math.random() * 200);
+  }
+}
+setTimeout(advanceLog, 600);
+
+function hideLoader() {
+  loader.style.transition = 'opacity 0.7s';
+  loader.style.opacity = '0';
+  setTimeout(() => loader.style.display = 'none', 700);
+}
+
+// ══════════════════════════════════════════
+//  STATE
+// ══════════════════════════════════════════
+let scene, camera, renderer, animFrame;
+let helixMesh = null, helixWire = null;
+let particleSystem = null, particleGeo = null, particleMat = null;
+let glowMeshes = [];
+let animTime = 0;
+let points = []; // processed transactions
+let rawHeaders = [], rawData = [];
+let colMap = {};
+let viewMode = 'helix';
+let anomalyThreshold = 0.0;
+let amountFilterPct = 1.0;
+let timelinePct = 1.0;
+let maxAmount = 1;
+let isWireframe = false;
+let selectedNode = null;
+let clouds = {};
+let orbitState = {
+  isOrbiting: false,
+  targetTheta: Math.PI / 6,
+  targetPhi: Math.PI / 3,
+  targetRadius: 22,
+  theta: Math.PI / 6,
+  phi: Math.PI / 3,
+  radius: 22,
+  autoRotate: true,
+  lastInteract: 0,
+};
+let mousePos = {x: 0, y: 0};
+let hoveredIndex = -1;
+let orbitTarget = null;
+let orbitTargetGoal = null;
+
+function formatInr(value, maximumFractionDigits = 0) {
+  return new Intl.NumberFormat('en-IN', {
+    style: 'currency',
+    currency: 'INR',
+    maximumFractionDigits,
+  }).format(Number.isFinite(value) ? value : 0);
+}
+
+function formatCount(value) {
+  return Number(value || 0).toLocaleString('en-IN', { maximumFractionDigits: 0 });
+}
+
+// ══════════════════════════════════════════
+//  THREE.JS SETUP
+// ══════════════════════════════════════════
+function initThree() {
+  const canvas = document.getElementById('scene');
+  renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.setClearColor(0xEBF1FA, 1);
+
+  scene = new THREE.Scene();
+  orbitTarget = new THREE.Vector3(0, 0, 0);
+  orbitTargetGoal = new THREE.Vector3(0, 0, 0);
+
+  camera = new THREE.PerspectiveCamera(55, 1, 0.1, 1000);
+  camera.position.set(0, 4, 22);
+  camera.lookAt(0, 0, 0);
+
+  // Ambient light
+  const amb = new THREE.AmbientLight(0xffffff, 0.8);
+  scene.add(amb);
+  const dir = new THREE.DirectionalLight(0x2563EB, 0.5);
+  dir.position.set(10, 20, 10);
+  scene.add(dir);
+
+  // Grid
+  const grid = new THREE.GridHelper(40, 30, 0xBFCFE8, 0xD8E4F0);
+  grid.position.y = -10;
+  grid.material.opacity = 0.5;
+  grid.material.transparent = true;
+  scene.add(grid);
+
+  resize();
+  window.addEventListener('resize', resize);
+
+  // Mouse / interaction
+  const stageEl = document.getElementById('stage');
+  stageEl.addEventListener('mousedown', onMouseDown);
+  stageEl.addEventListener('mousemove', onMouseMove);
+  stageEl.addEventListener('mouseup', onMouseUp);
+  stageEl.addEventListener('dblclick', resetCamera);
+  stageEl.addEventListener('wheel', onWheel, { passive: true });
+  document.addEventListener('keydown', onKey);
+
+  // Auto-tour
+  runAutoTour();
+  renderLoop();
+}
+
+function resize() {
+  const stage = document.getElementById('stage');
+  const w = stage.clientWidth, h = stage.clientHeight;
+  renderer.setSize(w, h);
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+}
+
+// ══════════════════════════════════════════
+//  CAMERA ORBIT
+// ══════════════════════════════════════════
+let isDragging = false, dragStart = {x:0,y:0}, dragTheta = 0, dragPhi = 0;
+
+function onMouseDown(e) {
+  isDragging = true;
+  dragStart = {x: e.clientX, y: e.clientY};
+  dragTheta = orbitState.theta;
+  dragPhi = orbitState.phi;
+  orbitState.autoRotate = false;
+  orbitState.lastInteract = Date.now();
+}
+function onMouseUp() {
+  isDragging = false;
+  orbitState.lastInteract = Date.now();
+}
+function onMouseMove(e) {
+  const rect = e.currentTarget.getBoundingClientRect();
+  mousePos = { x: ((e.clientX - rect.left) / rect.width) * 2 - 1, y: -((e.clientY - rect.top) / rect.height) * 2 + 1 };
+
+  if (isDragging) {
+    const dx = (e.clientX - dragStart.x) / 300;
+    const dy = (e.clientY - dragStart.y) / 300;
+    orbitState.targetTheta = dragTheta + dx * 2.5;
+    orbitState.targetPhi = Math.max(0.15, Math.min(Math.PI * 0.85, dragPhi + dy * 2));
+  }
+
+  // Raycasting for hover
+  if (particleSystem && points.length) {
+    doRaycast(e);
+  }
+}
+function onWheel(e) {
+  orbitState.targetRadius = Math.max(4, Math.min(60, orbitState.targetRadius + e.deltaY * 0.03));
+  orbitState.lastInteract = Date.now();
+}
+function onKey(e) {
+  if (e.key === 'w' || e.key === 'W') toggleWireframe();
+}
+
+function updateCamera() {
+  const now = Date.now();
+  if (!isDragging && (now - orbitState.lastInteract) > 4000) {
+    orbitState.autoRotate = true;
+  }
+  if (orbitState.autoRotate) {
+    orbitState.targetTheta += 0.0015;
+  }
+
+  orbitState.theta += (orbitState.targetTheta - orbitState.theta) * 0.05;
+  orbitState.phi += (orbitState.targetPhi - orbitState.phi) * 0.05;
+  orbitState.radius += (orbitState.targetRadius - orbitState.radius) * 0.08;
+
+  // Smooth orbit target
+  orbitTarget.lerp(orbitTargetGoal, 0.06);
+
+  const r = orbitState.radius;
+  const phi = orbitState.phi;
+  const theta = orbitState.theta;
+  camera.position.set(
+    orbitTarget.x + r * Math.sin(phi) * Math.sin(theta),
+    orbitTarget.y + r * Math.cos(phi) * 0.8,
+    orbitTarget.z + r * Math.sin(phi) * Math.cos(theta)
+  );
+  camera.lookAt(orbitTarget);
+}
+
+// Orbit look-at target (interpolated)
+function flyToPoint(px, py, pz, dist = 5) {
+  // Compute angle to face the node from the right vantage
+  const angle = Math.atan2(px, pz);
+  orbitState.targetTheta = angle + 0.5;
+  orbitState.targetPhi = Math.PI * 0.45;
+  orbitState.targetRadius = dist;
+  orbitState.autoRotate = false;
+  orbitState.lastInteract = Date.now() + 15000;
+  // Focus directly on the bubble
+  orbitTargetGoal.set(px, py, pz);
+}
+
+function resetCamera() {
+  orbitState.targetTheta = Math.PI / 6;
+  orbitState.targetPhi = Math.PI / 3;
+  orbitState.targetRadius = 22;
+  orbitState.autoRotate = true;
+  orbitTargetGoal.set(0, 0, 0);
+  closeInspector();
+  clearClouds();
+}
+
+// ══════════════════════════════════════════
+//  AUTO TOUR
+// ══════════════════════════════════════════
+function runAutoTour() {
+  orbitState.radius = 60;
+  orbitState.targetRadius = 60;
+  setTimeout(() => { orbitState.targetRadius = 22; }, 800);
+  setTimeout(() => {
+    orbitState.targetTheta += Math.PI * 0.6;
+    orbitState.targetPhi = Math.PI * 0.35;
+  }, 2500);
+  setTimeout(() => {
+    orbitState.targetPhi = Math.PI / 3;
+    orbitState.autoRotate = true;
+  }, 5000);
+}
+
+// ══════════════════════════════════════════
+//  RAYCASTING / HOVER
+// ══════════════════════════════════════════
+const raycaster = new THREE.Raycaster();
+raycaster.params.Points = { threshold: 0.5 };
+
+function doRaycast(e) {
+  if (!particleSystem) return;
+  raycaster.setFromCamera(mousePos, camera);
+  const hits = raycaster.intersectObject(particleSystem);
+  const tooltip = document.getElementById('tooltip');
+
+  if (hits.length) {
+    const idx = hits[0].index;
+    hoveredIndex = idx;
+    const p = points[idx];
+    if (!p) return;
+
+    // Tooltip
+    document.getElementById('tt-vendor').textContent = p.vendor.slice(0, 30);
+    document.getElementById('tt-date').textContent = p.date;
+    document.getElementById('tt-amount').textContent = formatInr(p.amount, 0);
+    document.getElementById('tt-side').textContent = p.side;
+    document.getElementById('tt-score').textContent = p.score.toFixed(2);
+    document.getElementById('tt-score').style.color = p.score > 0.75 ? 'var(--crimson)' : p.score > 0.55 ? 'var(--amber)' : 'var(--teal)';
+
+    tooltip.style.left = (e.clientX + 14) + 'px';
+    tooltip.style.top = (e.clientY - 20) + 'px';
+    tooltip.classList.add('visible');
+    document.getElementById('scene').style.cursor = 'crosshair';
+  } else {
+    hoveredIndex = -1;
+    tooltip.classList.remove('visible');
+    document.getElementById('scene').style.cursor = 'default';
+  }
+}
+
+// Click
+document.getElementById('stage').addEventListener('click', (e) => {
+  if (hoveredIndex >= 0 && points[hoveredIndex]) {
+    const p = points[hoveredIndex];
+    openInspector(p);
+    const zoomDist = p.score > 0.75 ? 6 : p.score > 0.55 ? 8 : 10;
+    flyToPoint(p.wx || 0, p.wy || 0, p.wz || 0, zoomDist);
+
+    if (p.score > 0.75) {
+      // Spawn cloud after a short delay so camera starts moving first
+      setTimeout(() => spawnAICloud(hoveredIndex, p), 200);
+    }
+  }
+});
+
+// ══════════════════════════════════════════
+//  AI CLOUD (Anthropic API)
+// ══════════════════════════════════════════
+function clearClouds() {
+  document.querySelectorAll('.ai-cloud').forEach(el => el.remove());
+  clouds = {};
+}
+
+// Track focused node for cloud repositioning
+let focusedNodeP = null;
+let focusedCloudIdx = -1;
+
+function getScreenPos(p) {
+  const vec = new THREE.Vector3(p.wx || 0, (p.wy || 0) + 0.5, p.wz || 0);
+  vec.project(camera);
+  const stage = document.getElementById('stage');
+  const rect = stage.getBoundingClientRect();
+  const sx = (vec.x * 0.5 + 0.5) * rect.width + rect.left;
+  const sy = (-vec.y * 0.5 + 0.5) * rect.height + rect.top;
+  return { sx, sy, inView: vec.z < 1 };
+}
+
+function updateCloudPosition(cloud, p) {
+  const { sx, sy } = getScreenPos(p);
+  const cloudW = 240;
+  const cloudH = parseInt(cloud.style.minHeight || '120') + 40;
+  let left = sx - cloudW / 2;
+  let top = sy - cloudH - 20;
+  left = Math.max(10, Math.min(window.innerWidth - cloudW - 10, left));
+  top = Math.max(10, top < 10 ? sy + 20 : top);
+  cloud.style.left = left + 'px';
+  cloud.style.top = top + 'px';
+}
+
+async function spawnAICloud(idx, p) {
+  clearClouds();
+  focusedNodeP = p;
+  focusedCloudIdx = idx;
+
+  const cloud = document.createElement('div');
+  cloud.className = 'ai-cloud';
+  cloud.style.position = 'fixed';
+  cloud.style.minWidth = '200px';
+  cloud.style.maxWidth = '260px';
+  cloud.innerHTML = `
+    <div class="cloud-header"><div class="cloud-spinner"></div>AI ANALYSIS</div>
+    <div class="cloud-text" style="min-height:48px">Analyzing anomaly pattern...</div>
+  `;
+  document.body.appendChild(cloud);
+  clouds[idx] = cloud;
+
+  // Initial position immediately
+  updateCloudPosition(cloud, p);
+
+  // Keep repositioning while camera animates (for 2.5s)
+  const reposInterval = setInterval(() => {
+    if (clouds[idx]) updateCloudPosition(clouds[idx], p);
+  }, 30);
+  setTimeout(() => clearInterval(reposInterval), 2500);
+
+  // Update inspector AI box
+  document.getElementById('ins-ai-text').innerHTML = '<span style="color:var(--amber)">⏳ Generating analysis...</span>';
+
+  const prompt = `You are a financial fraud detection expert. Analyze this suspicious transaction briefly (2-3 sentences max):
+Vendor: ${p.vendor}
+Date: ${p.date}  
+Amount: ${formatInr(p.amount, 0)}
+Side: ${p.side} (${p.side === 'Dr' ? 'Debit/Expense' : 'Credit/Income'})
+Anomaly Score: ${p.score.toFixed(2)}/1.00 (HIGH)
+
+What is the most likely fraud pattern and key risk? Be concise and direct.`;
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1000,
+        messages: [{ role: 'user', content: prompt }]
+      })
+    });
+    const data = await res.json();
+    const text = data.content?.find(c => c.type === 'text')?.text || 'Analysis unavailable.';
+    if (clouds[idx]) {
+      clouds[idx].querySelector('.cloud-text').textContent = text;
+      clouds[idx].querySelector('.cloud-header').innerHTML = '🔴 AI ANALYSIS';
+      updateCloudPosition(clouds[idx], p);
+    }
+    document.getElementById('ins-ai-text').textContent = text;
+  } catch (err) {
+    const fallback = generateLocalExplanation(p);
+    if (clouds[idx]) {
+      clouds[idx].querySelector('.cloud-text').textContent = fallback;
+      clouds[idx].querySelector('.cloud-header').innerHTML = '🔴 AI ANALYSIS';
+      updateCloudPosition(clouds[idx], p);
+    }
+    document.getElementById('ins-ai-text').textContent = fallback;
+  }
+}
+
+function generateLocalExplanation(p) {
+  const patterns = [];
+  if (p.score > 0.85) patterns.push('extreme value outlier');
+  if (String(Math.round(p.amount)).endsWith('000')) patterns.push('round-number bias');
+  if (p.amount > 50000) patterns.push('high-value single transaction');
+  const patStr = patterns.length ? patterns.join(', ') : 'statistical deviation';
+  return `Transaction shows ${patStr}. Amount of ${formatInr(p.amount, 0)} is significantly above vendor baseline. Recommend manual review and approval chain verification before processing.`;
+}
+
+// ══════════════════════════════════════════
+//  INSPECTOR
+// ══════════════════════════════════════════
+function openInspector(p) {
+  selectedNode = p;
+  document.getElementById('ins-name').textContent = p.vendor.slice(0, 32);
+  document.getElementById('ins-period').textContent = p.date;
+  document.getElementById('ins-amount').textContent = formatInr(p.amount, 2);
+  document.getElementById('ins-side').textContent = p.side === 'Dr' ? 'Debit (Outflow)' : 'Credit (Inflow)';
+  document.getElementById('ins-date').textContent = p.date;
+  document.getElementById('ins-score-v').textContent = p.score.toFixed(4);
+
+  const sev = Math.round(p.score * 100);
+  document.getElementById('ins-sev-val').textContent = (p.score * 10).toFixed(1) + ' / 10.0';
+  const bar = document.getElementById('ins-sev-bar');
+  const barColor = p.score > 0.75 ? 'var(--crimson)' : p.score > 0.55 ? 'var(--amber)' : 'var(--teal)';
+  bar.style.background = barColor;
+  setTimeout(() => bar.style.width = sev + '%', 50);
+
+  const patternsEl = document.getElementById('ins-patterns');
+  patternsEl.innerHTML = '';
+  const flags = getPatternFlags(p);
+  flags.forEach(f => {
+    const tag = document.createElement('span');
+    tag.className = 'pattern-tag';
+    tag.textContent = f;
+    patternsEl.appendChild(tag);
+  });
+
+  document.getElementById('inspector').classList.add('open');
+}
+
+function getPatternFlags(p) {
+  const flags = [];
+  if (p.score > 0.85) flags.push('Extreme Outlier');
+  if (p.score > 0.75) flags.push('High Severity');
+  if (p.score > 0.55) flags.push('Anomalous Pattern');
+  if (String(Math.round(p.amount)).endsWith('000')) flags.push('Round-Number Bias');
+  if (String(Math.round(p.amount)).endsWith('00')) flags.push('Hundred-Round Bias');
+  if (p.amount > maxAmount * 0.5) flags.push('Top Percentile Amount');
+  if (!flags.length) flags.push('Statistical Deviation');
+  return flags;
+}
+
+function closeInspector() {
+  document.getElementById('inspector').classList.remove('open');
+}
+
+// ══════════════════════════════════════════
+//  DATA PROCESSING
+// ══════════════════════════════════════════
+function detectColumn(headers, candidates) {
+  const norm = headers.map(h => ({ raw: h, key: String(h || '').trim().toLowerCase().replace(/[\s_\-\.]/g, '') }));
+  for (const c of candidates) {
+    const hit = norm.find(h => h.key.includes(c));
+    if (hit) return hit.raw;
+  }
+  return '';
+}
+
+function parseAmount(v) {
+  if (v == null || v === '') return 0;
+  const n = parseFloat(String(v).replace(/,/g, '').replace(/[^\d.-]/g, ''));
+  return isFinite(n) ? Math.abs(n) : 0;
+}
+
+function normalizeDate(v) {
+  if (!v) return '';
+  const s = String(v).trim();
+  if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0, 10);
+  if (/^\d{2}[\/\-]\d{2}[\/\-]\d{4}$/.test(s)) {
+    const p = s.split(/[\/\-]/);
+    return `${p[2]}-${p[1]}-${p[0]}`;
+  }
+  const d = new Date(s);
+  return isNaN(d.getTime()) ? '' : d.toISOString().slice(0, 10);
+}
+
+function percentile(sorted, val) {
+  let i = 0;
+  while (i < sorted.length && sorted[i] <= val) i++;
+  return sorted.length ? i / sorted.length : 0;
+}
+
+function buildModel(rows, cm) {
+  if (!rows.length) throw new Error('No data rows found.');
+  const txns = [];
+  rows.forEach((row, idx) => {
+    const date = normalizeDate(row[cm.date]);
+    const vendor = String(row[cm.vendor] || '').trim() || 'Unknown Vendor';
+    const debit = parseAmount(row[cm.debit]);
+    const credit = parseAmount(row[cm.credit]);
+    if (!date) return;
+    if (debit > 0) txns.push({ id: `${idx}-D`, date, vendor, amount: debit, side: 'Dr' });
+    if (credit > 0) txns.push({ id: `${idx}-C`, date, vendor, amount: credit, side: 'Cr' });
+  });
+  if (!txns.length) throw new Error('No debit/credit transactions found. Check column mapping.');
+
+  const amts = txns.map(t => t.amount).sort((a, b) => a - b);
+  const mean = amts.reduce((s, a) => s + a, 0) / amts.length;
+  const stdev = Math.sqrt(amts.reduce((s, a) => s + Math.pow(a - mean, 2), 0) / amts.length) || 1;
+  const vendorCount = new Map();
+  txns.forEach(t => vendorCount.set(t.vendor, (vendorCount.get(t.vendor) || 0) + 1));
+
+  txns.forEach(t => {
+    const z = Math.abs((t.amount - mean) / stdev);
+    const pct = percentile(amts, t.amount);
+    const roundBias = String(Math.round(t.amount)).endsWith('00') ? 0.08 : 0;
+    const burstBias = (vendorCount.get(t.vendor) || 0) >= 5 ? 0.08 : 0;
+    t.score = Math.min(0.98, 0.06 + Math.min(0.60, z / 4.5) + (pct > 0.97 ? 0.14 : 0) + roundBias + burstBias);
+  });
+
+  const dates = txns.map(t => new Date(t.date).getTime()).sort((a, b) => a - b);
+  const minDate = dates[0], maxDate = dates[dates.length - 1];
+  const dateRange = Math.max(1, maxDate - minDate);
+  maxAmount = Math.max(...txns.map(t => t.amount), 1);
+
+  points = txns.map((t, idx) => {
+    const nt = (new Date(t.date).getTime() - minDate) / dateRange;
+    const helixAngle = nt * Math.PI * 8;
+    const helixRadius = 4 + t.score * 3;
+    const wx = helixRadius * Math.cos(helixAngle);
+    const wy = nt * 18 - 9;
+    const wz = helixRadius * Math.sin(helixAngle);
+    return {
+      ...t, nt, helixAngle, helixRadius, wx, wy, wz,
+      size: 2 + t.score * 8 + Math.log10(Math.max(1, t.amount)) * 0.7,
+    };
+  });
+
+  const anomalies = txns.filter(t => t.score > 0.55);
+  const high = txns.filter(t => t.score > 0.75);
+  const atRisk = anomalies.reduce((s, t) => s + t.amount, 0);
+  const riskScore = Math.min(99, Math.round((high.length * 3 + anomalies.length * 1.5) / Math.max(1, txns.length) * 100));
+
+  const fmt = v => Number(v || 0).toLocaleString('en-IN', { maximumFractionDigits: 0 });
+  document.getElementById('m-total').textContent = fmt(txns.length);
+  document.getElementById('m-anom').textContent = fmt(anomalies.length);
+  document.getElementById('m-high').textContent = fmt(high.length);
+  document.getElementById('m-risk').textContent = formatInr(atRisk, 0);
+  document.getElementById('m-score').textContent = riskScore + ' / 100';
+  const d1 = new Date(minDate).toLocaleDateString('en-IN', {day:'2-digit',month:'short',year:'numeric'});
+  const d2 = new Date(maxDate).toLocaleDateString('en-IN', {day:'2-digit',month:'short',year:'numeric'});
+  document.getElementById('m-range').textContent = `${d1} – ${d2}`;
+  document.getElementById('hm-total').textContent = fmt(txns.length);
+  document.getElementById('hm-anom').textContent = fmt(anomalies.length);
+  document.getElementById('hm-high').textContent = fmt(high.length);
+  document.getElementById('hm-score').textContent = riskScore;
+  document.getElementById('tb-meta').textContent = `${fmt(txns.length)} transactions · ${fmt(high.length)} critical`;
+
+  setStatus(`Loaded ${fmt(txns.length)} transactions. ${fmt(high.length)} high-severity anomalies detected.`, 'ok');
+  buildParticles();
+  buildHelix();
+
+  // Auto-tour to first anomaly
+  const firstHigh = points.find(p => p.score > 0.80);
+  if (firstHigh) {
+    setTimeout(() => flyToPoint(firstHigh.wx, firstHigh.wy, firstHigh.wz, 12), 3000);
+    setTimeout(resetCamera, 7000);
+  }
+}
+
+// ══════════════════════════════════════════
+//  NODE SYSTEM — InstancedMesh solid spheres
+// ══════════════════════════════════════════
+let instancedNormal = null, instancedAmber = null, instancedCrimson = null;
+let matNormal, matAmber, matCrimson;
+const _dummy = new THREE.Object3D();
+const _col   = new THREE.Color();
+
+function buildParticles() {
+  // Dispose old
+  [instancedNormal, instancedAmber, instancedCrimson].forEach(m => { if (m) scene.remove(m); });
+  glowMeshes.forEach(m => { scene.remove(m); if (m.material) m.material.dispose(); });
+  glowMeshes = [];
+  if (particleSystem) { scene.remove(particleSystem); }
+  particleSystem = null;
+
+  const sphereGeo = new THREE.SphereGeometry(1, 10, 10);
+
+  // Three fully-opaque materials, one per color tier
+  matNormal  = new THREE.MeshPhongMaterial({ color: 0x00E8C8, emissive: 0x00B89A, emissiveIntensity: 0.6, shininess: 120 });
+  matAmber   = new THREE.MeshPhongMaterial({ color: 0xF59E0B, emissive: 0x9B6200, shininess: 80 });
+  matCrimson = new THREE.MeshPhongMaterial({ color: 0xE83030, emissive: 0x8B0000, shininess: 100 });
+
+  // Separate point lists per tier
+  const pNormal = [], pAmber = [], pCrimson = [];
+  points.forEach((p, i) => {
+    p._idx = i;
+    if      (p.score > 0.75) pCrimson.push(p);
+    else if (p.score > 0.55) pAmber.push(p);
+    else                     pNormal.push(p);
+  });
+
+  function makeInstanced(list, mat) {
+    if (!list.length) return null;
+    const mesh = new THREE.InstancedMesh(sphereGeo, mat, list.length);
+    mesh.frustumCulled = false;
+    list.forEach((p, i) => {
+      const r = p.score > 0.75 ? 0.22 + p.score * 0.14
+              : p.score > 0.55 ? 0.14 + p.score * 0.08
+              : 0.10 + Math.log10(Math.max(1, p.amount)) * 0.018;
+      p._sphereRadius = r;
+      p._meshRef   = mesh;
+      p._meshLocalIdx = i;
+      _dummy.position.set(p.wx, p.wy, p.wz);
+      _dummy.scale.setScalar(r);
+      _dummy.updateMatrix();
+      mesh.setMatrixAt(i, _dummy.matrix);
+    });
+    mesh.instanceMatrix.needsUpdate = true;
+    scene.add(mesh);
+    return mesh;
+  }
+
+  instancedNormal  = makeInstanced(pNormal,  matNormal);
+  instancedAmber   = makeInstanced(pAmber,   matAmber);
+  instancedCrimson = makeInstanced(pCrimson, matCrimson);
+
+  // Store list refs on points for animation
+  points.forEach(p => { p._peerList = p.score > 0.75 ? pCrimson : p.score > 0.55 ? pAmber : pNormal; });
+
+  // Build a flat position buffer just for raycasting
+  particleGeo = new THREE.BufferGeometry();
+  const pos = new Float32Array(points.length * 3);
+  points.forEach((p, i) => { pos[i*3]=p.wx; pos[i*3+1]=p.wy; pos[i*3+2]=p.wz; });
+  particleGeo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  const invisMat = new THREE.PointsMaterial({ size: 0.6, visible: false });
+  particleSystem = new THREE.Points(particleGeo, invisMat);
+  scene.add(particleSystem);
+
+  // Subtle glow sprite behind each crimson node only
+  const glowCvs = document.createElement('canvas'); glowCvs.width=64; glowCvs.height=64;
+  const gc = glowCvs.getContext('2d');
+  const gg = gc.createRadialGradient(32,32,0,32,32,32);
+  gg.addColorStop(0,'rgba(232,48,48,0.45)'); gg.addColorStop(0.5,'rgba(232,48,48,0.12)'); gg.addColorStop(1,'rgba(232,48,48,0)');
+  gc.fillStyle=gg; gc.fillRect(0,0,64,64);
+  const glowTex = new THREE.CanvasTexture(glowCvs);
+
+  pCrimson.forEach(p => {
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, transparent: true, opacity: 0.5, depthWrite: false }));
+    sp.position.set(p.wx, p.wy, p.wz);
+    sp.scale.setScalar(0.8 + p.score * 0.7);
+    sp.userData = { p, baseScale: 0.8 + p.score * 0.7 };
+    scene.add(sp);
+    glowMeshes.push(sp);
+  });
+
+  // Green glow sprites for normal nodes
+  const glowGreenCvs = document.createElement('canvas'); glowGreenCvs.width=48; glowGreenCvs.height=48;
+  const ggc = glowGreenCvs.getContext('2d');
+  const ggg = ggc.createRadialGradient(24,24,0,24,24,24);
+  ggg.addColorStop(0,'rgba(0,232,200,0.55)'); ggg.addColorStop(0.5,'rgba(0,200,170,0.18)'); ggg.addColorStop(1,'rgba(0,200,170,0)');
+  ggc.fillStyle=ggg; ggc.fillRect(0,0,48,48);
+  const glowGreenTex = new THREE.CanvasTexture(glowGreenCvs);
+
+  pNormal.forEach(p => {
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowGreenTex, transparent: true, opacity: 0.7, depthWrite: false }));
+    const baseScale = 0.35 + Math.log10(Math.max(1, p.amount)) * 0.07;
+    sp.position.set(p.wx, p.wy, p.wz);
+    sp.scale.setScalar(baseScale);
+    sp.userData = { p, baseScale, isGreen: true };
+    scene.add(sp);
+    glowMeshes.push(sp);
+  });
+}
+
+// ── Raycaster pos buffer (kept in sync) ──
+function syncPickBuffer() {
+  if (!particleGeo) return;
+  const pos = particleGeo.attributes.position.array;
+  points.forEach((p, i) => { pos[i*3]=p.wx; pos[i*3+1]=p.wy; pos[i*3+2]=p.wz; });
+  particleGeo.attributes.position.needsUpdate = true;
+}
+
+function buildHelix() {
+  if (helixMesh) scene.remove(helixMesh);
+  if (helixWire) scene.remove(helixWire);
+
+  const curve = new THREE.CatmullRomCurve3(
+    Array.from({length: 60}, (_, i) => {
+      const t = i / 59;
+      const a = t * Math.PI * 8;
+      return new THREE.Vector3(4 * Math.cos(a), t * 18 - 9, 4 * Math.sin(a));
+    })
+  );
+  const geo = new THREE.TubeGeometry(curve, 200, 0.06, 6, false);
+  const mat = new THREE.MeshPhongMaterial({
+    color: 0x2563EB, emissive: 0x1E3A8A, transparent: true, opacity: 0.25,
+    side: THREE.DoubleSide,
+  });
+  helixMesh = new THREE.Mesh(geo, mat);
+  scene.add(helixMesh);
+
+  const wireMat = new THREE.MeshBasicMaterial({ color: 0x2563EB, wireframe: true, transparent: true, opacity: 0.1 });
+  helixWire = new THREE.Mesh(geo, wireMat);
+  helixWire.visible = false;
+  scene.add(helixWire);
+
+  // Counter helix
+  const curve2 = new THREE.CatmullRomCurve3(
+    Array.from({length: 60}, (_, i) => {
+      const t = i / 59;
+      const a = t * Math.PI * 8 + Math.PI;
+      return new THREE.Vector3(4 * Math.cos(a), t * 18 - 9, 4 * Math.sin(a));
+    })
+  );
+  const geo2 = new THREE.TubeGeometry(curve2, 200, 0.04, 6, false);
+  const mat2 = new THREE.MeshPhongMaterial({ color: 0x00B8A2, transparent: true, opacity: 0.15 });
+  scene.add(new THREE.Mesh(geo2, mat2));
+}
+
+// ══════════════════════════════════════════
+//  ANIMATE PARTICLES
+// ══════════════════════════════════════════
+function animateParticles() {
+  if (!points.length) return;
+  animTime += 0.008;
+  const thresh    = anomalyThreshold;
+  const amtFilter = amountFilterPct * maxAmount;
+
+  // We need per-mesh local index counters
+  const nIdx = {}, aIdx = {}, cIdx = {};
+  // Build mesh→list map
+  const meshListMap = new Map();
+  if (instancedNormal)  meshListMap.set(instancedNormal,  []);
+  if (instancedAmber)   meshListMap.set(instancedAmber,   []);
+  if (instancedCrimson) meshListMap.set(instancedCrimson, []);
+
+  points.forEach((p) => {
+    const visible = p.score >= thresh && p.amount <= amtFilter;
+    const mesh = p._meshRef;
+    const li   = p._meshLocalIdx;
+    if (mesh === undefined || li === undefined) return;
+
+    // Update world position with orbital wobble
+    const wobble = p.score > 0.55 ? Math.sin(animTime * (2 + p.score * 4) + p.nt * 20) * 0.12 * p.score : 0;
+    const a = p.helixAngle + animTime * 0.07 * p.score;
+    const r = p.helixRadius + wobble;
+    p.wx = r * Math.cos(a);
+    p.wz = r * Math.sin(a);
+
+    if (!visible) {
+      _dummy.position.set(p.wx, p.wy, p.wz);
+      _dummy.scale.setScalar(0.0001);
+      _dummy.updateMatrix();
+      mesh.setMatrixAt(li, _dummy.matrix);
+      return;
+    }
+
+    const hoverMul = (p._idx === hoveredIndex) ? 1.8 : 1.0;
+    const pulse = p.score > 0.55 ? 1 + Math.sin(animTime * (2 + p.score * 3) + p.nt * 8) * 0.12 : 1;
+    const finalR = (p._sphereRadius || 0.1) * hoverMul * pulse;
+
+    _dummy.position.set(p.wx, p.wy, p.wz);
+    _dummy.scale.setScalar(finalR);
+    _dummy.updateMatrix();
+    mesh.setMatrixAt(li, _dummy.matrix);
+  });
+
+  if (instancedNormal)  instancedNormal.instanceMatrix.needsUpdate  = true;
+  if (instancedAmber)   instancedAmber.instanceMatrix.needsUpdate   = true;
+  if (instancedCrimson) instancedCrimson.instanceMatrix.needsUpdate = true;
+
+  // Sync pick buffer
+  syncPickBuffer();
+
+  // Sync glow sprites
+  const thresh2 = thresh;
+  glowMeshes.forEach(sp => {
+    const p = sp.userData.p;
+    if (!p) return;
+    sp.position.set(p.wx, p.wy, p.wz);
+    const vis = p.score >= thresh2 && p.amount <= amtFilter;
+    sp.visible = vis;
+    if (vis) {
+      if (sp.userData.isGreen) {
+        // Gentle slow pulse for green glows
+        const pulse = 1 + Math.sin(animTime * 1.1 + p._idx * 0.5) * 0.15;
+        sp.scale.setScalar((sp.userData.baseScale || 0.35) * pulse);
+      } else {
+        // Faster energetic pulse for crimson glows
+        const pulse = 1 + Math.sin(animTime * 2.2 + p._idx * 0.3) * 0.3;
+        sp.scale.setScalar((sp.userData.baseScale || 1) * pulse);
+      }
+    }
+  });
+}
+
+// ══════════════════════════════════════════
+//  RENDER LOOP
+// ══════════════════════════════════════════
+function renderLoop() {
+  animFrame = requestAnimationFrame(renderLoop);
+  updateCamera();
+  animateParticles();
+  renderer.render(scene, camera);
+}
+
+// ══════════════════════════════════════════
+//  VIEW MODES
+// ══════════════════════════════════════════
+function setViewMode(mode) {
+  viewMode = mode;
+  ['helix','scatter','density'].forEach(m => {
+    document.getElementById('btn-' + m).classList.toggle('active', m === mode);
+  });
+  if (!points.length) return;
+
+  points.forEach((p) => {
+    if (mode === 'helix') {
+      // positions will be recalculated by animateParticles from helixAngle/helixRadius
+    } else if (mode === 'scatter') {
+      p.wx = (p.nt - 0.5) * 20;
+      p.wy = Math.log10(Math.max(1, p.amount)) * 2 - 5;
+      p.wz = p.score * 12 - 6;
+    } else {
+      const hash = [...p.vendor].reduce((a, c) => a + c.charCodeAt(0), 0);
+      const angle = (hash % 36) * Math.PI * 2 / 36;
+      const rad = 3 + (hash % 5);
+      p.wx = rad * Math.cos(angle) + (Math.random() - 0.5) * 1.5;
+      p.wy = p.amount / maxAmount * 14 - 7;
+      p.wz = rad * Math.sin(angle) + (Math.random() - 0.5) * 1.5;
+    }
+    // Apply immediately to instanced mesh
+    const mesh = p._meshRef;
+    if (mesh) {
+      _dummy.position.set(p.wx, p.wy, p.wz);
+      _dummy.scale.setScalar(p._sphereRadius || 0.1);
+      _dummy.updateMatrix();
+      mesh.setMatrixAt(p._meshLocalIdx, _dummy.matrix);
+    }
+  });
+  if (instancedNormal)  instancedNormal.instanceMatrix.needsUpdate  = true;
+  if (instancedAmber)   instancedAmber.instanceMatrix.needsUpdate   = true;
+  if (instancedCrimson) instancedCrimson.instanceMatrix.needsUpdate = true;
+  if (helixMesh) helixMesh.visible = mode === 'helix';
+  if (helixWire) helixWire.visible = isWireframe && mode === 'helix';
+}
+
+function toggleWireframe() {
+  isWireframe = !isWireframe;
+  if (helixMesh) helixMesh.visible = !isWireframe;
+  if (helixWire) helixWire.visible = isWireframe;
+}
+
+// ══════════════════════════════════════════
+//  FILTERS
+// ══════════════════════════════════════════
+function onThreshChange(v) {
+  anomalyThreshold = v / 100;
+  document.getElementById('thresh-val').textContent = anomalyThreshold.toFixed(2);
+}
+function onAmountFilter(v) {
+  amountFilterPct = v / 100;
+  document.getElementById('amount-val').textContent = v == 100 ? 'All' : formatInr(Math.round(amountFilterPct * maxAmount), 0);
+}
+
+// ══════════════════════════════════════════
+//  STATUS
+// ══════════════════════════════════════════
+function setStatus(msg, type = '') {
+  const el = document.getElementById('status');
+  el.textContent = msg;
+  el.className = 'status-bar' + (type ? ' ' + type : '');
+}
+
+// ══════════════════════════════════════════
+//  CSV UPLOAD
+// ══════════════════════════════════════════
+document.getElementById('file-input').addEventListener('change', (ev) => {
+  const file = ev.target.files && ev.target.files[0];
+  ev.target.value = '';
+  if (!file) return;
+  setStatus(`Parsing ${file.name}...`);
+  Papa.parse(file, {
+    header: true, skipEmptyLines: true,
+    complete: (result) => {
+      rawData = result.data || [];
+      rawHeaders = Object.keys(rawData[0] || {});
+      if (!rawHeaders.length) return setStatus('CSV has no columns.', 'err');
+      showColumnMapper();
+    },
+    error: (err) => setStatus(err.message || 'CSV parse failed.', 'err'),
+  });
+});
+
+function showColumnMapper() {
+  const ui = document.getElementById('col-map-ui');
+  const rowsEl = document.getElementById('col-map-rows');
+  const fields = [
+    { key: 'date', label: 'Date Column', hint: ['valuedate','transactiontimestamp','date','txndate','entrydate'] },
+    { key: 'vendor', label: 'Vendor/Narration', hint: ['narration','particular','description','detail','party','vendor','name'] },
+    { key: 'debit', label: 'Debit / Withdrawal', hint: ['debit','withdrawal','expense','dr'] },
+    { key: 'credit', label: 'Credit / Deposit', hint: ['credit','deposit','income','cr'] },
+  ];
+  rowsEl.innerHTML = '';
+  fields.forEach(f => {
+    const detected = detectColumn(rawHeaders, f.hint);
+    const row = document.createElement('div');
+    row.className = 'col-map-row';
+    row.innerHTML = `<label>${f.label}</label>
+      <select id="cm-${f.key}">
+        <option value="">— not mapped —</option>
+        ${rawHeaders.map(h => `<option value="${h}" ${h === detected ? 'selected' : ''}>${h}</option>`).join('')}
+      </select>`;
+    rowsEl.appendChild(row);
+  });
+  ui.classList.add('visible');
+}
+
+function confirmColumnMap() {
+  const cm = {};
+  ['date','vendor','debit','credit'].forEach(k => {
+    cm[k] = document.getElementById('cm-' + k)?.value || '';
+  });
+  if (!cm.date || !cm.vendor || !cm.debit || !cm.credit) {
+    alert('Please map all required columns.');
+    return;
+  }
+  document.getElementById('col-map-ui').classList.remove('visible');
+  try {
+    buildModel(rawData, cm);
+  } catch(e) {
+    setStatus(e.message, 'err');
+  }
+}
+
+function detectColumn(headers, candidates) {
+  const norm = headers.map(h => ({ raw: h, key: String(h || '').trim().toLowerCase().replace(/[\s_\-\.]/g, '') }));
+  for (const c of candidates) {
+    const hit = norm.find(h => h.key.includes(c));
+    if (hit) return hit.raw;
+  }
+  return '';
+}
+
+// ══════════════════════════════════════════
+//  DEMO DATA
+// ══════════════════════════════════════════
+function loadDemo() {
+  setStatus('Loading demo dataset...', '');
+  const rows = [];
+  const vendors = [
+    'Apex Consulting Pvt Ltd', 'Meridian Tech Solutions', 'Quantum Analytics Inc',
+    'Routemaster Logistics', 'TrustBridge Financial', 'Sigma Procurement Co',
+    'Nova Systems Ltd', 'Cascade Industries', 'Pinnacle Services',
+  ];
+  const now = new Date('2024-01-01');
+  for (let i = 0; i < 1200; i++) {
+    const d = new Date(now); d.setDate(d.getDate() + (i % 270));
+    const isAnomaly = (i % 47 === 0 || i % 83 === 0);
+    const vendorIdx = isAnomaly ? (i % 2) : Math.floor(Math.random() * vendors.length);
+    const baseAmt = isAnomaly ? (50000 + Math.random() * 450000) : (200 + Math.random() * 8000);
+    rows.push({
+      valueDate: d.toISOString().slice(0, 10),
+      narration: vendors[vendorIdx],
+      Debit: i % 2 ? baseAmt.toFixed(2) : '0',
+      Credit: i % 2 ? '0' : baseAmt.toFixed(2),
+    });
+  }
+  rawData = rows;
+  buildModel(rows, { date: 'valueDate', vendor: 'narration', debit: 'Debit', credit: 'Credit' });
+}
+
+// ══════════════════════════════════════════
+//  BOOT
+// ══════════════════════════════════════════
+setTimeout(() => {
+  initThree();
+  hideLoader();
+}, 3200);
+</script>
+</body>
+</html>

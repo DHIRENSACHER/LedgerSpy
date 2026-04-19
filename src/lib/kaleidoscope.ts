@@ -54,7 +54,7 @@ export interface KaleidoscopePayload {
 // ── Constants ─────────────────────────────────────────────────
 
 export const KALEIDOSCOPE_LS_KEY = 'ledgerspy_kaleidoscope_data';
-export const KALEIDOSCOPE_URL = '/kaleidoscope/';
+export const KALEIDOSCOPE_URL = '/kaleidoscope/kaleidoscope.html';
 
 const MAX_TRANSACTIONS = 2500;
 const LS_SIZE_LIMIT = 4_400_000; // safely under 5 MB

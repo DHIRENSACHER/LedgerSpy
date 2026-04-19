@@ -108,11 +108,12 @@ const MetricCard: React.FC<MetricCardProps> = ({
 
 const fmtPct = (v: number) => v.toFixed(1) + '%';
 const fmtCurrency = (v: number) =>
-  v >= 1_000_000
-    ? `$${(v / 1_000_000).toFixed(2)}M`
-    : v >= 1_000
-    ? `$${(v / 1_000).toFixed(1)}K`
-    : `$${v.toFixed(0)}`;
+  new Intl.NumberFormat('en-IN', {
+    style: 'currency',
+    currency: 'INR',
+    notation: 'compact',
+    maximumFractionDigits: v >= 1_000_000 ? 2 : 1,
+  }).format(v);
 
 // ── Main Component ────────────────────────────────────────────
 

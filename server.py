@@ -32,11 +32,12 @@ from modules.llm_memo import generate_memo, generate_sidebar_conclusion
 
 DATA_DIR = Path(__file__).parent / "data"
 DATA_DIR.mkdir(exist_ok=True)
+API_PORT = 8010
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
     ensure_benchmark_files()
-    print("[LedgerSpy] Advanced Analytics Server ready on http://localhost:8000")
+    print(f"[LedgerSpy] Advanced Analytics Server ready on http://localhost:{API_PORT}")
     yield
 
 
@@ -263,4 +264,4 @@ async def generate_ai_sidebar_conclusion(body: SidebarConclusionRequest):
 
 
 if __name__ == "__main__":
-    uvicorn.run("server:app", host="0.0.0.0", port=8000, reload=False)
+    uvicorn.run("server:app", host="0.0.0.0", port=API_PORT, reload=False)

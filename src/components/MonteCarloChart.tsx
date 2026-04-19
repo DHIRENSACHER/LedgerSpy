@@ -19,6 +19,21 @@ import {
 import { useLedgerStore } from '@/store/ledger';
 import type { MonteCarloResult } from '@/types';
 
+const formatInrCompact = (value: number) =>
+  new Intl.NumberFormat('en-IN', {
+    style: 'currency',
+    currency: 'INR',
+    notation: 'compact',
+    maximumFractionDigits: value >= 1_000_000 ? 2 : 1,
+  }).format(value);
+
+const formatInrFull = (value: number) =>
+  new Intl.NumberFormat('en-IN', {
+    style: 'currency',
+    currency: 'INR',
+    maximumFractionDigits: 0,
+  }).format(value);
+
 // ── Survival Badge ────────────────────────────────────────────
 
 const SurvivalBadge: React.FC<{ rate: number }> = ({ rate }) => {
@@ -85,12 +100,6 @@ const CustomTooltip: React.FC<{
   label?: string;
 }> = ({ active, payload, label }) => {
   if (!active || !payload?.length) return null;
-  const fmt = (v: number) =>
-    v >= 1_000_000
-      ? `$${(v / 1_000_000).toFixed(2)}M`
-      : v >= 1_000
-      ? `$${(v / 1_000).toFixed(0)}K`
-      : `$${v.toFixed(0)}`;
 
   return (
     <div
@@ -104,7 +113,7 @@ const CustomTooltip: React.FC<{
         <div key={p.name} className="flex items-center justify-between gap-3">
           <span style={{ color: p.color }}>{p.name}</span>
           <span className="font-semibold mono-data" style={{ color: 'var(--color-slate)' }}>
-            {fmt(p.value)}
+            {formatInrCompact(p.value)}
           </span>
         </div>
       ))}
@@ -148,25 +157,15 @@ const MonteCarloChart: React.FC = () => {
     'P5 Band': mc.p5[i],
   }));
 
-  const fmtAxis = (v: number) =>
-    v >= 1_000_000
-      ? `$${(v / 1_000_000).toFixed(1)}M`
-      : v >= 1_000
-      ? `$${(v / 1_000).toFixed(0)}K`
-      : `$${v.toFixed(0)}`;
-
-  const fmtFull = (v: number) =>
-    v.toLocaleString('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 });
-
   return (
     <div className="flex flex-col gap-4 animate-fade-up">
       {/* Top row: survival badge + stats */}
       <div className="flex items-start gap-4 flex-wrap">
         <SurvivalBadge rate={mc.survival_rate} />
         <div className="flex flex-wrap gap-2 flex-1">
-          <StatChip label="Starting Balance" value={fmtFull(mc.starting_balance)} />
-          <StatChip label="Monthly Drift (μ)" value={fmtFull(mc.mu_client)} />
-          <StatChip label="Pooled Volatility (σ)" value={fmtFull(mc.sigma_pool)} />
+          <StatChip label="Starting Balance" value={formatInrFull(mc.starting_balance)} />
+          <StatChip label="Monthly Drift (μ)" value={formatInrFull(mc.mu_client)} />
+          <StatChip label="Pooled Volatility (σ)" value={formatInrFull(mc.sigma_pool)} />
           <StatChip label="Datasets Used" value={`${mc.datasets_used} files`} />
         </div>
       </div>
@@ -209,7 +208,7 @@ const MonteCarloChart: React.FC = () => {
               tickLine={false}
             />
             <YAxis
-              tickFormatter={fmtAxis}
+              tickFormatter={formatInrCompact}
               tick={{ fontSize: 11, fill: '#64748b' }}
               axisLine={false}
               tickLine={false}
@@ -259,7 +258,7 @@ const MonteCarloChart: React.FC = () => {
               strokeDasharray="6 3"
               strokeWidth={1.5}
               label={{
-                value: 'Bankruptcy Line ($0)',
+                value: 'Bankruptcy Line (₹0)',
                 fill: 'var(--color-crimson)',
                 fontSize: 10,
                 position: 'insideBottomRight',

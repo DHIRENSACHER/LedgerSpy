@@ -4,6 +4,7 @@
 // ============================================================
 
 import React, { useState, useEffect, useRef } from 'react';
+import { ADVANCED_ANALYTICS_API_BASE } from '@/lib/api';
 
 interface ResourceStats {
   memoryMB: number | null;
@@ -11,8 +12,8 @@ interface ResourceStats {
 }
 
 const ALLOWED_LOCAL_ENDPOINTS = new Set([
-  'http://localhost:8000',
-  'http://127.0.0.1:8000',
+  ADVANCED_ANALYTICS_API_BASE,
+  'http://127.0.0.1:8010',
 ]);
 
 const SecurityFooter: React.FC = () => {
@@ -178,7 +179,7 @@ const SecurityFooter: React.FC = () => {
           className="flex items-center gap-1 text-xs"
           style={{ color: '#475569', fontFamily: 'Courier New, monospace' }}
           aria-label="Content Security Policy active"
-          title="Content-Security-Policy: connect-src 'self' http://localhost:8000 http://127.0.0.1:8000"
+          title="Content-Security-Policy: connect-src 'self' http://localhost:8010 http://127.0.0.1:8010"
         >
           <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#22c55e" strokeWidth="2" aria-hidden="true">
             <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
