@@ -168,7 +168,7 @@ const FrequencyProfilerChart: React.FC = () => {
     return (
       <div
         className="neu-inset flex items-center justify-center"
-        style={{ height: '280px' }}
+        style={{ height: '620px' }}
         aria-label="Frequency Profiler Chart — awaiting data"
         role="img"
       >
@@ -209,7 +209,7 @@ const FrequencyProfilerChart: React.FC = () => {
 
       <div
         className="neu-inset p-3 rounded-xl"
-        style={{ height: '240px' }}
+        style={{ height: '500px' }}
         aria-label="Bar chart: observed vs expected Benford frequencies for leading digits 1–9"
       >
         <ResponsiveContainer width="100%" height="100%">

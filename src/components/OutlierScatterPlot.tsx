@@ -31,7 +31,7 @@ const OutlierScatterPlot: React.FC = () => {
 
     const container = svgRef.current!.parentElement!;
     const width = Math.max(container.clientWidth - 32, 300);
-    const height = 260;
+    const height = 480;
     const margin = { top: 16, right: 24, bottom: 36, left: 52 };
     const innerW = width - margin.left - margin.right;
     const innerH = height - margin.top - margin.bottom;
@@ -213,7 +213,7 @@ const OutlierScatterPlot: React.FC = () => {
 
       <div
         className="neu-inset rounded-xl overflow-hidden relative"
-        style={{ height: '280px' }}
+        style={{ height: '480px' }}
       >
         <div
           ref={tooltipRef}
