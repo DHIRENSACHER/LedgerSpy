@@ -251,16 +251,33 @@ const FrequencyProfilerChart: React.FC = () => {
               content={
                 <CustomTooltip digitResults={benford.digits} />
               }
-              cursor={{ fill: 'rgba(195, 200, 207, 0.15)' }}
+              cursor={{ fill: 'transparent' }}
             />
             <ReferenceLine y={0} stroke="rgba(195, 200, 207, 0.6)" />
 
             <Bar
               dataKey="observed"
               name="Observed %"
-              radius={[3, 3, 0, 0]}
+              radius={20}
+              barSize={24}
               cursor="pointer"
               aria-label="Observed frequency bars"
+              background={(props: any) => {
+                const { x, y, width, height } = props;
+                return (
+                  <foreignObject x={x} y={y} width={width} height={height}>
+                    <div 
+                      className="neu-inset"
+                      style={{ 
+                        width: '100%', 
+                        height: '100%', 
+                        borderRadius: '999px',
+                        background: 'var(--bg-base)'
+                      }} 
+                    />
+                  </foreignObject>
+                );
+              }}
             >
               {chartData.map((entry, index) => (
                 <Cell
@@ -271,6 +288,9 @@ const FrequencyProfilerChart: React.FC = () => {
                       ? 1
                       : 0.35
                   }
+                  style={{
+                    filter: `drop-shadow(1px 2px 2px rgba(0, 0, 0, 0.3))` // Depth on the active bar
+                  }}
                   aria-label={`Digit ${entry.digit}: ${entry.observed}% observed`}
                 />
               ))}
