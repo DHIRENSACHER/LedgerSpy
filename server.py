@@ -8,7 +8,7 @@
 import io
 import uuid
 from contextlib import asynccontextmanager  # noqa: F401 (used by lifespan decorator)
-from datetime import datetime, timezone, timedelta
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import numpy as np
@@ -19,20 +19,21 @@ from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
+from modules.llm_memo import generate_memo, generate_sidebar_conclusion
+from modules.monte_carlo import run_simulation
 from modules.preprocessor import (
     compute_benchmark_stats,
     discover_datasets,
     load_and_prep_data,
 )
-from modules.monte_carlo import run_simulation
 from modules.shap_explainer import detect_and_explain
-from modules.llm_memo import generate_memo, generate_sidebar_conclusion
 
 # ── App setup ─────────────────────────────────────────────────
 
 DATA_DIR = Path(__file__).parent / "data"
 DATA_DIR.mkdir(exist_ok=True)
 API_PORT = 8010
+
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
@@ -59,10 +60,21 @@ app.add_middleware(
 
 MODES = ["UPI", "CARD", "NEFT", "RTGS", "IMPS", "ATM", "OTHERS"]
 NARRATIONS = [
-    "Salary Credit", "Rent Payment", "Utility Bill", "Online Transfer",
-    "ATM Withdrawal", "Insurance Premium", "Loan EMI", "Vendor Payment",
-    "Tax Refund", "Dividend Credit", "Subscription Fee", "Petrol",
-    None, None, None,  # ~20% missing narrations
+    "Salary Credit",
+    "Rent Payment",
+    "Utility Bill",
+    "Online Transfer",
+    "ATM Withdrawal",
+    "Insurance Premium",
+    "Loan EMI",
+    "Vendor Payment",
+    "Tax Refund",
+    "Dividend Credit",
+    "Subscription Fee",
+    "Petrol",
+    None,
+    None,
+    None,  # ~20% missing narrations
 ]
 
 
@@ -90,18 +102,20 @@ def _gen_benchmark_csv(filepath: Path, n_rows: int = 2000, seed: int = 42) -> No
             hours=int(rng.integers(0, 24)),
             minutes=int(rng.integers(0, 60)),
         )
-        rows.append({
-            "mode": mode,
-            "amount": amount,
-            "currentBalance": round(balance, 2),
-            "transactionTimestamp": ts.isoformat(),
-            "valueDate": ts.date().isoformat(),
-            "txnId": str(uuid.UUID(bytes=bytes(rng.integers(0, 256, 16, dtype=np.uint8).tolist()))),
-            "narration": rng.choice(NARRATIONS),  # type: ignore[arg-type]
-            "reference": f"REF{rng.integers(100000, 999999)}",
-            "Debit": debit,
-            "Credit": credit,
-        })
+        rows.append(
+            {
+                "mode": mode,
+                "amount": amount,
+                "currentBalance": round(balance, 2),
+                "transactionTimestamp": ts.isoformat(),
+                "valueDate": ts.date().isoformat(),
+                "txnId": str(uuid.UUID(bytes=bytes(rng.integers(0, 256, 16, dtype=np.uint8).tolist()))),
+                "narration": rng.choice(NARRATIONS),  # type: ignore[arg-type]
+                "reference": f"REF{rng.integers(100000, 999999)}",
+                "Debit": debit,
+                "Credit": credit,
+            }
+        )
 
     pd.DataFrame(rows).to_csv(filepath, index=False)
     print(f"[setup] Generated {n_rows}-row benchmark: {filepath.name}")
@@ -129,6 +143,7 @@ def ensure_benchmark_files() -> None:
 
 # ── Request/Response models ───────────────────────────────────
 
+
 class AnalyzeRequest(BaseModel):
     client_csv: str
 
@@ -150,6 +165,7 @@ class SidebarConclusionRequest(BaseModel):
 
 
 # ── Helpers ───────────────────────────────────────────────────
+
 
 def _load_benchmarks() -> list:
     benchmark_paths = sorted(DATA_DIR.glob("benchmark_*.csv"))
@@ -178,6 +194,7 @@ def _safe_json(obj):
 
 
 # ── Endpoints ─────────────────────────────────────────────────
+
 
 @app.get("/api/status")
 async def get_status():
@@ -213,7 +230,7 @@ async def advanced_analyze(body: AnalyzeRequest):
     try:
         df_client = load_and_prep_data(io.StringIO(body.client_csv))
     except Exception as exc:
-        raise HTTPException(status_code=422, detail=f"Client CSV parse error: {exc}")
+        raise HTTPException(status_code=422, detail=f"Client CSV parse error: {exc}") from exc
 
     benchmark_dfs = _load_benchmarks()
 
@@ -229,14 +246,16 @@ async def advanced_analyze(body: AnalyzeRequest):
     # Phase 3 — Anomaly detection
     flagged_records, anomaly_summary = detect_and_explain(df_client)
 
-    return _safe_json({
-        "benchmark": bench_stats,
-        "monte_carlo": mc_result,
-        "anomaly": {
-            "records": flagged_records,
-            "summary": anomaly_summary,
-        },
-    })
+    return _safe_json(
+        {
+            "benchmark": bench_stats,
+            "monte_carlo": mc_result,
+            "anomaly": {
+                "records": flagged_records,
+                "summary": anomaly_summary,
+            },
+        }
+    )
 
 
 @app.post("/api/generate-memo")

@@ -3,13 +3,18 @@ target-version = "py311"
 line-length = 120
 
 [lint]
-select = ["E", "F", "W", "I", "N", "UP", "B", "SIM"]
+select = ["E", "F", "W", "I", "UP", "B", "SIM"]
 ignore = [
   "E501",   # Line too long — handled by formatter
+  "N806",   # Variable in function should be lowercase — ML convention uses X
+  "UP017",  # Use datetime.UTC — requires Python 3.11+ only
 ]
 
 [lint.per-file-ignores]
 "server.py" = ["B008"]  # Allow FastAPI Depends() in function args
+
+[lint.isort]
+known-first-party = ["modules"]
 
 [format]
 quote-style = "double"

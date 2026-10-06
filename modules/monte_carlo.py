@@ -9,21 +9,21 @@ import pandas as pd
 
 def _monthly_series(df: pd.DataFrame) -> pd.Series:
     """Resample Net_Cash to calendar-month sums."""
-    ts_col = df['transactionTimestamp']
+    ts_col = df["transactionTimestamp"]
     if ts_col.dtype == object:
-        ts_col = pd.to_datetime(ts_col, errors='coerce', utc=True)
+        ts_col = pd.to_datetime(ts_col, errors="coerce", utc=True)
 
     tmp = df.copy()
-    tmp['transactionTimestamp'] = ts_col
-    tmp = tmp.dropna(subset=['transactionTimestamp'])
-    tmp = tmp.sort_values('transactionTimestamp')
-    tmp = tmp.set_index('transactionTimestamp')
+    tmp["transactionTimestamp"] = ts_col
+    tmp = tmp.dropna(subset=["transactionTimestamp"])
+    tmp = tmp.sort_values("transactionTimestamp")
+    tmp = tmp.set_index("transactionTimestamp")
 
     try:
-        monthly = tmp['Net_Cash'].resample('ME').sum()
+        monthly = tmp["Net_Cash"].resample("ME").sum()
     except ValueError:
         # Older pandas uses 'M'
-        monthly = tmp['Net_Cash'].resample('M').sum()
+        monthly = tmp["Net_Cash"].resample("M").sum()
 
     return monthly
 
@@ -59,15 +59,9 @@ def run_simulation(
 
         # ── Step 3 — Starting balance ──────────────────────────────
         df_sorted = df_client.copy()
-        df_sorted['transactionTimestamp'] = pd.to_datetime(
-            df_sorted['transactionTimestamp'], errors='coerce', utc=True
-        )
-        df_sorted = df_sorted.dropna(subset=['transactionTimestamp']).sort_values(
-            'transactionTimestamp'
-        )
-        starting_balance = float(
-            df_sorted['currentBalance'].iloc[-1] if len(df_sorted) > 0 else 0.0
-        )
+        df_sorted["transactionTimestamp"] = pd.to_datetime(df_sorted["transactionTimestamp"], errors="coerce", utc=True)
+        df_sorted = df_sorted.dropna(subset=["transactionTimestamp"]).sort_values("transactionTimestamp")
+        starting_balance = float(df_sorted["currentBalance"].iloc[-1] if len(df_sorted) > 0 else 0.0)
 
         # ── Step 4 — Simulation ────────────────────────────────────
         np.random.seed(42)
@@ -98,7 +92,7 @@ def run_simulation(
             "p5": [float(v) for v in p5],
             "p50": [float(v) for v in p50],
             "p95": [float(v) for v in p95],
-            "months": [f"M{i+1}" for i in range(n_months)],
+            "months": [f"M{i + 1}" for i in range(n_months)],
             "datasets_used": datasets_used,
             "warning": warning,
             "success": True,

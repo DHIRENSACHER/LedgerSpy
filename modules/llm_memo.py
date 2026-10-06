@@ -13,7 +13,7 @@ def build_prompt(
     benchmark_stats: dict,
     datasets_used: int,
 ) -> str:
-    factors_str = ', '.join(str(f) for f in top_factors[:3]) if top_factors else 'N/A'
+    factors_str = ", ".join(str(f) for f in top_factors[:3]) if top_factors else "N/A"
 
     prompt = f"""You are a senior forensic financial auditor preparing a formal, legally defensible audit memo.
 
@@ -21,10 +21,10 @@ AUDIT FINDINGS SUMMARY:
 - Going Concern 12-Month Cash Survival Rate: {survival_rate:.1f}% (based on {datasets_used} dataset(s))
 - Anomalous Transactions Flagged by Isolation Forest: {anomaly_count}
 - Top SHAP Risk Drivers: {factors_str}
-- Client Missing Narration Rate: {benchmark_stats['client_narration_pct']:.1f}% vs. Industry: {benchmark_stats['bench_narration_pct']:.1f}%
-- Client Transaction Volatility (Std Dev): ${benchmark_stats['client_amount_std']:,.2f} vs. Industry: ${benchmark_stats['bench_amount_std']:,.2f}
-- Narration Compliance Status: {benchmark_stats['narration_status'].upper()}
-- Volatility Status: {benchmark_stats['amount_std_status'].upper()}
+- Client Missing Narration Rate: {benchmark_stats["client_narration_pct"]:.1f}% vs. Industry: {benchmark_stats["bench_narration_pct"]:.1f}%
+- Client Transaction Volatility (Std Dev): ${benchmark_stats["client_amount_std"]:,.2f} vs. Industry: ${benchmark_stats["bench_amount_std"]:,.2f}
+- Narration Compliance Status: {benchmark_stats["narration_status"].upper()}
+- Volatility Status: {benchmark_stats["amount_std_status"].upper()}
 
 Write a complete, formal audit memo with the following sections:
 1. EXECUTIVE SUMMARY (2-3 sentences: overall risk verdict)
@@ -45,9 +45,7 @@ def generate_memo(
     datasets_used: int,
 ) -> dict:
     try:
-        prompt = build_prompt(
-            survival_rate, anomaly_count, top_factors, benchmark_stats, datasets_used
-        )
+        prompt = build_prompt(survival_rate, anomaly_count, top_factors, benchmark_stats, datasets_used)
         response = requests.post(
             "http://localhost:11434/api/generate",
             json={"model": "phi3:latest", "prompt": prompt, "stream": False},

@@ -8,7 +8,7 @@ import numpy as np
 import pandas as pd
 from sklearn.ensemble import IsolationForest
 
-FEATURES = ['amount', 'Hour', 'DayOfWeek', 'Narration_Length']
+FEATURES = ["amount", "Hour", "DayOfWeek", "Narration_Length"]
 
 
 def detect_and_explain(df: pd.DataFrame) -> tuple:
@@ -19,7 +19,7 @@ def detect_and_explain(df: pd.DataFrame) -> tuple:
         for col in FEATURES:
             if col not in working.columns:
                 working[col] = 0
-            working[col] = pd.to_numeric(working[col], errors='coerce')
+            working[col] = pd.to_numeric(working[col], errors="coerce")
 
         working = working.dropna(subset=FEATURES)
         if len(working) == 0:
@@ -42,7 +42,7 @@ def detect_and_explain(df: pd.DataFrame) -> tuple:
         X_flagged = X[mask]
         scores_flagged = scores[mask]
         df_flagged = working[mask].copy()
-        df_flagged['anomaly_score'] = scores_flagged
+        df_flagged["anomaly_score"] = scores_flagged
 
         if len(X_flagged) == 0:
             return [], {
@@ -57,6 +57,7 @@ def detect_and_explain(df: pd.DataFrame) -> tuple:
         shap_available = False
         try:
             import shap  # type: ignore[import]
+
             explainer = shap.TreeExplainer(model)
             shap_values = explainer.shap_values(X_flagged)
             shap_available = True
@@ -86,17 +87,14 @@ def detect_and_explain(df: pd.DataFrame) -> tuple:
                     record[col] = int(val)
                 elif isinstance(val, (np.floating,)):
                     record[col] = float(val)
-                elif hasattr(val, 'isoformat'):
+                elif hasattr(val, "isoformat"):
                     record[col] = str(val)
                 else:
                     record[col] = val
 
-            record['anomaly_score'] = float(row['anomaly_score'])
-            record['shap_explanation'] = f"Risk driven {pct:.0f}% by {top_feat}"
-            record['shap_breakdown'] = {
-                feat: float(shap_values[i][j])
-                for j, feat in enumerate(FEATURES)
-            }
+            record["anomaly_score"] = float(row["anomaly_score"])
+            record["shap_explanation"] = f"Risk driven {pct:.0f}% by {top_feat}"
+            record["shap_breakdown"] = {feat: float(shap_values[i][j]) for j, feat in enumerate(FEATURES)}
             flagged_records.append(record)
 
         # ── Global summary ─────────────────────────────────────────
