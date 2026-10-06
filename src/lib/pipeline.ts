@@ -54,7 +54,7 @@ function isValidDate(dateStr: string): boolean {
   // Accept ISO-8601 dates, ISO datetimes, or common Indian formats DD/MM/YYYY, DD-MM-YYYY
   const iso = /^\d{4}-\d{2}-\d{2}$/;
   const isoDateTime = /^\d{4}-\d{2}-\d{2}T/;
-  const indian = /^\d{2}[\/\-]\d{2}[\/\-]\d{4}$/;
+  const indian = /^\d{2}[/-]\d{2}[/-]\d{4}$/;
 
   if (iso.test(dateStr)) {
     const d = new Date(dateStr);
@@ -65,7 +65,7 @@ function isValidDate(dateStr: string): boolean {
     return !isNaN(d.getTime());
   }
   if (indian.test(dateStr)) {
-    const parts = dateStr.split(/[\/\-]/);
+    const parts = dateStr.split(/[/-]/);
     const d = new Date(`${parts[2]}-${parts[1]}-${parts[0]}`);
     return !isNaN(d.getTime());
   }

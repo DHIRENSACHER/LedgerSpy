@@ -125,7 +125,10 @@ const FuzzyEntityMatrix: React.FC = () => {
   const [sortKey, setSortKey] = useState<SortKey>('risk');
   const [query, setQuery] = useState('');
 
-  const matches = analysisResult?.entityMatches ?? [];
+  const matches = useMemo(
+    () => analysisResult?.entityMatches ?? [],
+    [analysisResult?.entityMatches]
+  );
 
   const filtered = useMemo(() => {
     const normalizedQuery = query.trim().toLowerCase();

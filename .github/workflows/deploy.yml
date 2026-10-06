@@ -1,33 +1,33 @@
 # ============================================================
-# LedgerSpy — Deploy to GitHub Pages
-# Triggered on push to main after CI passes
+# LedgerSpy — Deploy to GitHub Pages & GHCR
+# Automatically runs after CI passes on the main branch
 # ============================================================
 name: Deploy
 
 on:
-  push:
+  workflow_run:
+    workflows: ["CI"]
     branches: [main]
-  workflow_dispatch:  # Allow manual deploy triggers
+    types:
+      - completed
+  workflow_dispatch:  # Allow manual trigger
 
 permissions:
   contents: read
   pages: write
   id-token: write
+  packages: write
 
 concurrency:
-  group: deploy
+  group: deploy-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
-  # ── Wait for CI to pass ─────────────────────────────────────
-  ci:
-    uses: ./.github/workflows/ci.yml
-
   # ── Deploy frontend to GitHub Pages ─────────────────────────
   deploy-pages:
     name: Deploy to GitHub Pages
-    needs: ci
     runs-on: ubuntu-latest
+    if: ${{ github.event.workflow_run.conclusion == 'success' || github.event_name == 'workflow_dispatch' }}
 
     environment:
       name: github-pages
@@ -64,13 +64,8 @@ jobs:
   # ── Build & Push Docker image (Relational Risk Mapping) ─────
   docker:
     name: Build Docker Image
-    needs: ci
     runs-on: ubuntu-latest
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-
-    permissions:
-      contents: read
-      packages: write
+    if: ${{ github.event.workflow_run.conclusion == 'success' || github.event_name == 'workflow_dispatch' }}
 
     steps:
       - name: Checkout repository

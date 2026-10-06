@@ -58,7 +58,7 @@ export function detectOutliers(
     // Sort for percentile calculation
     const sorted = [...amounts].sort((a, b) => a - b);
 
-    entries.forEach((entry, _i) => {
+    entries.forEach((entry) => {
       const amt = Math.abs(entry.amount);
       const zScore = sigma > 0 ? Math.abs(amt - mu) / sigma : 0;
       const isOutlier = zScore >= Z_OUTLIER_THRESHOLD;
