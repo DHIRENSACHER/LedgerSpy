@@ -198,7 +198,6 @@ interface AlertItemProps {
   onDismiss: () => void;
 }
 
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
 export const AlertItem: React.FC<AlertItemProps> = ({
   rule,
   severity,
